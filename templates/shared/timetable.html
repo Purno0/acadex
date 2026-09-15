@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Timetable — ACADEX{% endblock %}
+{% block page_title %}Timetable{% endblock %}
+{% block page_subtitle %}Weekly class schedule{% if today %} · today is {{ today }}{% endif %}{% endblock %}
+{% block content %}
+{% if current_role in ['admin','teacher'] %}
+<div class="card" style="margin-bottom:1rem">
+  <form method="get" style="display:flex;gap:0.75rem;align-items:end;flex-wrap:wrap">
+    <div class="form-row" style="min-width:180px">
+      <label>Class</label>
+      <select name="class_id" onchange="this.form.submit()">
+        {% for c in classes %}
+          <option value="{{ c.id }}" {% if c.id == class_id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+{% endif %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Day</th><th>Period</th><th>Subject</th><th>Teacher</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr {% if r.day == today %}style="background:#fff4ea"{% endif %}>
+          <td>{{ r.day }}</td><td>{{ r.period }}</td><td>{{ r.subject }}</td><td>{{ r.teacher_name }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">No timetable rows.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

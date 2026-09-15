@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard — ACADEX{% endblock %}
+{% block page_title %}Teacher Dashboard{% endblock %}
+{% block page_subtitle %}See who needs support, why they were flagged, and what to do next.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3>Pulse Insight — needs attention</h3>
+      <a class="btn btn-sm" href="{{ url_for('pulse_insight') }}">Open</a>
+    </div>
+    {% for p in pulse[:5] %}
+      <div style="margin-bottom:1rem;padding-bottom:0.85rem;border-bottom:1px solid var(--border)">
+        <div class="card-header" style="margin-bottom:0.4rem">
+          <strong>{{ p.student_name }}</strong>
+          {% if p.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+          {% elif p.status == 'High Priority' %}<span class="badge badge-high">High Priority</span>
+          {% else %}<span class="badge badge-watch">Watch</span>{% endif %}
+        </div>
+        {% for r in p.reasons[:3] %}
+          <div class="reason">{{ r }}</div>
+        {% endfor %}
+        <div class="rec-box"><strong>Recommendation</strong>{{ p.recommendation }}</div>
+        <div style="margin-top:0.6rem">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('pulse_insight', student=p.student_id) }}">View why</a>
+          <a class="btn btn-sm" href="{{ url_for('interventions') }}">Create intervention</a>
+        </div>
+      </div>
+    {% else %}
+      <p class="empty">No students flagged.</p>
+    {% endfor %}
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-header">
+        <h3>SchoolShield</h3>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('schoolshield') }}">Manage</a>
+      </div>
+      {% for e in events %}
+        <div class="alert-item critical">
+          <strong>{{ e.event_type }}</strong> — {{ e.class_name or 'School' }}
+          <div class="muted">{{ e.description }} ({{ e.missed_days }} days)</div>
+        </div>
+      {% else %}
+        <p class="empty">No active disruptions.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <h3>Missing assignments</h3>
+      <ul class="list-plain">
+        {% for m in missing %}
+          <li><strong>{{ m.student_name }}</strong> — {{ m.title }} <span class="muted">({{ m.subject }})</span></li>
+        {% else %}
+          <li class="empty">None</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Active interventions</h3>
+      <ul class="list-plain">
+        {% for i in interventions %}
+          <li>
+            {{ i.student_name }} · {{ i.intervention }}
+            <div class="muted">{{ i.before_score }}% → {{ i.after_score or '—' }} · {{ i.status }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

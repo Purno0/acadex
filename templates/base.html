@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}ACADEX{% endblock %}</title>
+  <script>
+    (function () {
+      if (!("serviceWorker" in navigator)) return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        if (!regs.length) return;
+        return Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+          if (!("caches" in window)) return;
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          });
+        }).then(function () {
+          if (!sessionStorage.getItem("acadex-sw-gone")) {
+            sessionStorage.setItem("acadex-sw-gone", "1");
+            location.reload();
+          }
+        });
+      });
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+{% if current_role %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-name">ACADEX</div>
+      <div class="brand-tag">Detect. Support. Recover.</div>
+    </div>
+
+    {% if current_role == 'admin' %}
+      <div class="nav-section">Overview</div>
+      <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('pulse_insight') }}">Pulse Insight</a>
+      <a class="nav-link" href="{{ url_for('schoolshield') }}">SchoolShield</a>
+      <a class="nav-link" href="{{ url_for('edurecovery') }}">EduRecovery</a>
+      <a class="nav-link" href="{{ url_for('examgap_view') }}">ExamGap</a>
+      <a class="nav-link" href="{{ url_for('interventions') }}">Interventions</a>
+      <div class="nav-section">School</div>
+      <a class="nav-link" href="{{ url_for('students_list') }}">Students</a>
+      <a class="nav-link" href="{{ url_for('teachers_list') }}">Teachers</a>
+      <a class="nav-link" href="{{ url_for('classes_list') }}">Classes</a>
+      <a class="nav-link" href="{{ url_for('timetable_view') }}">Timetable</a>
+      <a class="nav-link" href="{{ url_for('attendance_view') }}">Attendance</a>
+      <a class="nav-link" href="{{ url_for('grades_view') }}">Grades</a>
+      <a class="nav-link" href="{{ url_for('homework_view') }}">Homework</a>
+      <a class="nav-link" href="{{ url_for('exams_view') }}">Exams</a>
+      <a class="nav-link" href="{{ url_for('materials_view') }}">Materials</a>
+      <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
+      <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
+      <a class="nav-link" href="{{ url_for('reports_view') }}">Reports</a>
+    {% elif current_role == 'teacher' %}
+      <div class="nav-section">Teaching</div>
+      <a class="nav-link" href="{{ url_for('teacher_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('pulse_insight') }}">Pulse Insight</a>
+      <a class="nav-link" href="{{ url_for('schoolshield') }}">SchoolShield</a>
+      <a class="nav-link" href="{{ url_for('edurecovery') }}">EduRecovery</a>
+      <a class="nav-link" href="{{ url_for('examgap_view') }}">ExamGap</a>
+      <a class="nav-link" href="{{ url_for('interventions') }}">Interventions</a>
+      <div class="nav-section">Class</div>
+      <a class="nav-link" href="{{ url_for('students_list') }}">Students</a>
+      <a class="nav-link" href="{{ url_for('classes_list') }}">Classes</a>
+      <a class="nav-link" href="{{ url_for('timetable_view') }}">Timetable</a>
+      <a class="nav-link" href="{{ url_for('attendance_view') }}">Attendance</a>
+      <a class="nav-link" href="{{ url_for('grades_view') }}">Grades</a>
+      <a class="nav-link" href="{{ url_for('homework_view') }}">Homework</a>
+      <a class="nav-link" href="{{ url_for('exams_view') }}">Exams</a>
+      <a class="nav-link" href="{{ url_for('materials_view') }}">Materials</a>
+      <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
+      <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
+      <a class="nav-link" href="{{ url_for('reports_view') }}">Reports</a>
+    {% elif current_role == 'student' %}
+      <div class="nav-section">My Learning</div>
+      <a class="nav-link" href="{{ url_for('student_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('student_recovery') }}">EduRecovery</a>
+      <a class="nav-link" href="{{ url_for('offline_hub') }}">Offline Learning</a>
+      <a class="nav-link" href="{{ url_for('examgap_view') }}">ExamGap</a>
+      <a class="nav-link" href="{{ url_for('timetable_view') }}">Timetable</a>
+      <a class="nav-link" href="{{ url_for('homework_view') }}">Homework</a>
+      <a class="nav-link" href="{{ url_for('exams_view') }}">Exams</a>
+      <a class="nav-link" href="{{ url_for('materials_view') }}">Materials</a>
+      <a class="nav-link" href="{{ url_for('student_tools') }}">Study Tools</a>
+      <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
+      <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
+    {% elif current_role == 'parent' %}
+      <div class="nav-section">Family</div>
+      <a class="nav-link" href="{{ url_for('parent_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('examgap_view') }}">ExamGap</a>
+      <a class="nav-link" href="{{ url_for('homework_view') }}">Homework</a>
+      <a class="nav-link" href="{{ url_for('timetable_view') }}">Timetable</a>
+      <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
+      <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
+    {% endif %}
+
+    <div class="nav-user">
+      <strong>{{ current_name }}</strong>
+      {{ current_role|capitalize }}
+      <div style="margin-top:0.6rem">
+        <a class="nav-link" href="{{ url_for('logout') }}" style="display:inline-block;padding:0.4rem 0.6rem">Log out</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title">
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        <p>{% block page_subtitle %}{% endblock %}</p>
+      </div>
+      <div>
+        <div id="online-status" class="online-badge"><span class="dot"></span> ONLINE</div>
+        <div id="last-sync" class="sync-meta">Checking sync…</div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-wrap">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <div id="sync-toast" class="flash success" style="display:none"></div>
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block auth %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/offline.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

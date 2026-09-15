@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}My Recovery — ACADEX{% endblock %}
+{% block page_title %}EduRecovery Plan{% endblock %}
+{% block page_subtitle %}Your catch-up plan after missed lessons and weak concepts.{% endblock %}
+
+{% block content %}
+{% if plans %}
+  {% set plan = plans[0] %}
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ plan.available_days }}-day plan · {{ student.name }}</h3>
+      <span class="badge badge-active">{{ plan.status }}</span>
+    </div>
+    <div class="timeline">
+      {% for t in plan.tasks %}
+        <div class="timeline-item">
+          <div class="day-chip">Day {{ t.day_number }}</div>
+          <div>
+            <strong>{{ t.subject }}: {{ t.title }}</strong>
+            <div class="muted">{{ t.task_type }} · {{ t.status }}</div>
+            <p>{{ t.content }}</p>
+            <div class="progress-bar"><span style="width:{{ t.progress or 0 }}%"></span></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:1rem">
+      <a class="btn" href="{{ url_for('offline_hub') }}">Continue in Offline Learning</a>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <p class="empty">No recovery plan yet. After a SchoolShield event, your teacher can generate one — or ask them to send you to recovery.</p>
+  </div>
+{% endif %}
+{% endblock %}

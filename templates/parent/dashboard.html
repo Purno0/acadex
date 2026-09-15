@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Parent Dashboard — ACADEX{% endblock %}
+{% block page_title %}Parent Dashboard{% endblock %}
+{% block page_subtitle %}Follow your child’s support journey — detection, intervention, and recovery.{% endblock %}
+
+{% block content %}
+{% if not child %}
+  <div class="card"><p class="empty">No linked student found for this parent account.</p></div>
+{% else %}
+  <div class="grid grid-3" style="margin-bottom:1rem">
+    <div class="card stat">
+      <div class="label">Student</div>
+      <div class="value" style="font-size:1.3rem">{{ child.name }}</div>
+      <div class="hint">Class {{ child.class_name }}</div>
+    </div>
+    <div class="card stat">
+      <div class="label">Pulse Insight</div>
+      <div>
+        {% if pulse.status == 'Stable' %}<span class="badge badge-stable">Stable</span>
+        {% elif pulse.status == 'Watch' %}<span class="badge badge-watch">Watch</span>
+        {% elif pulse.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+        {% else %}<span class="badge badge-high">High Priority</span>{% endif %}
+      </div>
+      <div class="hint">Risk score {{ pulse.risk_score }} — school support signal only</div>
+    </div>
+    <div class="card stat">
+      <div class="label">Priority Gap</div>
+      <div class="value" style="font-size:1.1rem">
+        {% if gap and gap.priority_gap %}{{ gap.priority_gap.concept_name }} ({{ gap.priority_gap.score }}%){% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Why flagged</h3>
+      {% for r in pulse.reasons %}
+        <div class="reason">{{ r }}</div>
+      {% else %}
+        <p class="empty">No current risk factors.</p>
+      {% endfor %}
+      <div class="rec-box"><strong>School recommendation</strong>{{ pulse.recommendation }}</div>
+    </div>
+
+    <div class="card">
+      <h3>Interventions</h3>
+      <ul class="list-plain">
+        {% for i in interventions %}
+          <li>
+            <strong>{{ i.intervention }}</strong>
+            <div class="muted">Before {{ i.before_score }}% → After {{ i.after_score or '—' }} · {{ i.status }}</div>
+          </li>
+        {% else %}
+          <li class="empty">None</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Grades</h3>
+      <ul class="list-plain">
+        {% for g in grades %}
+          <li>{{ g.subject }}: {{ g.previous_score or '—' }}% → {{ g.score }}%</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Recovery plan</h3>
+      {% if plans %}
+        <p class="muted">{{ plans[0].available_days }}-day plan · {{ plans[0].status }}</p>
+        <ul class="list-plain">
+          {% for t in plans[0].tasks[:5] %}
+            <li>Day {{ t.day_number }} — {{ t.subject }}: {{ t.title }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">No recovery plan.</p>
+      {% endif %}
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h3>Notifications</h3>
+      <ul class="list-plain">
+        {% for n in notifications %}
+          <li><strong>{{ n.title }}</strong><div class="muted">{{ n.body }}</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

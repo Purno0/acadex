@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}ACADEX — Detect. Support. Recover.{% endblock %}
+{% block auth %}
+{% with flash_messages = get_flashed_messages(with_categories=true) %}
+<div class="landing">
+  <header class="landing-nav">
+    <div class="landing-logo">
+      <span>ACADEX</span>
+      <small>School platform</small>
+    </div>
+    <nav class="landing-nav-links">
+      <a href="#product">Product</a>
+      <a href="#how">How it works</a>
+      <a href="#roles">Roles</a>
+    </nav>
+    <button class="btn btn-sm" type="button" onclick="openLogin()">Sign in</button>
+  </header>
+
+  <section class="landing-hero">
+    <div class="landing-glow" aria-hidden="true"></div>
+    <div class="landing-hero-inner">
+    <p class="landing-kicker">For schools that need early support, not guesswork</p>
+    <h1>Detect. Support. Recover.</h1>
+    <p class="landing-hero-text">
+      Acadex helps schools find early signs that a student may be falling behind,
+      show teachers <em>why</em> they were flagged, and keep learning going when
+      lessons are missed — even if the internet drops.
+    </p>
+    <div class="landing-hero-actions">
+      <button class="btn" type="button" onclick="openLogin()">Sign in</button>
+      <a class="btn btn-secondary" href="#product">See what it does</a>
+    </div>
+    <p class="login-note">Support signals only. Acadex does not diagnose medical or learning disorders.</p>
+    </div>
+  </section>
+
+  <section id="product" class="landing-section">
+    <h2>Built around one purpose</h2>
+    <p class="landing-intro">
+      Grades start slipping. Pulse Insight catches the pattern. A teacher sees the reasons,
+      starts an intervention, and if a flood closes school, SchoolShield and EduRecovery
+      help the student catch up — including offline.
+    </p>
+    <div class="landing-features">
+      <article>
+        <h3>Pulse Insight</h3>
+        <p>An explainable risk score from attendance, grades, missing assignments, and repeated concept difficulty. Status: Stable, Watch, Needs Review, High Priority.</p>
+      </article>
+      <article>
+        <h3>SchoolShield</h3>
+        <p>Record floods, cyclones, extreme heat, emergencies, and closures. Identify affected students and missed lessons, then send them to a recovery plan.</p>
+      </article>
+      <article>
+        <h3>Offline Learning</h3>
+        <p>Save lessons, notes, worksheets, and recovery tasks. Continue learning without internet. Progress syncs when the connection returns.</p>
+      </article>
+      <article>
+        <h3>EduRecovery</h3>
+        <p>A catch-up plan from missed days, missed lessons, weak concepts, and available recovery days — day by day until reassessment.</p>
+      </article>
+      <article>
+        <h3>ExamGap</h3>
+        <p>After an exam, see which concepts are weak. Highlight the priority gap and recommend targeted practice.</p>
+      </article>
+      <article>
+        <h3>Intervention Tracker</h3>
+        <p>Teachers record support, notes, and reassessment scores. Track before → after so improvement is visible.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="how" class="landing-section landing-section-alt">
+    <h2>How a school uses Acadex</h2>
+    <ol class="landing-steps">
+      <li><strong>Detect</strong> Pulse Insight flags a student with the actual reasons — for example Math 72% → 48%, missing work, and Linear Equations.</li>
+      <li><strong>Support</strong> The teacher creates an intervention and follows the recommended next action.</li>
+      <li><strong>Recover</strong> After a closure or absence, the student works through an EduRecovery plan, including saved offline materials, then is reassessed.</li>
+    </ol>
+  </section>
+
+  <section id="roles" class="landing-section">
+    <h2>One platform, four roles</h2>
+    <div class="landing-roles">
+      <div><strong>Admin</strong><span>School overview, alerts, and reports</span></div>
+      <div><strong>Teacher</strong><span>Pulse flags, interventions, and recovery</span></div>
+      <div><strong>Student</strong><span>Timetable, materials, tasks, and offline hub</span></div>
+      <div><strong>Parent</strong><span>A clear view of support and progress</span></div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <span>ACADEX</span>
+    <span>Detect. Support. Recover.</span>
+  </footer>
+</div>
+
+<div id="login-overlay" class="login-overlay{% if flash_messages %} is-open{% endif %}" onclick="if(event.target.id==='login-overlay') closeLogin()">
+  <div class="login-modal" role="dialog" aria-labelledby="login-title">
+    <div class="login-modal-top">
+      <h2 id="login-title">Sign in</h2>
+      <button class="login-close" type="button" onclick="closeLogin()" aria-label="Close">&times;</button>
+    </div>
+    {% if flash_messages %}
+      {% for category, message in flash_messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    <p class="muted" style="margin-top:0">Demo school access — choose a role to explore Acadex.</p>
+    <form method="post" class="form-grid">
+      <div class="form-row">
+        <label for="role">Role</label>
+        <select id="role" name="role">
+          <option value="admin">Admin</option>
+          <option value="teacher">Teacher</option>
+          <option value="student" selected>Student</option>
+          <option value="parent">Parent</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="username">Username</label>
+        <input id="username" name="username" required placeholder="student" />
+      </div>
+      <div class="form-row">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required placeholder="student123" />
+      </div>
+      <button class="btn btn-block" type="submit">Sign in</button>
+    </form>
+    <div class="demo-accounts">
+      <h4>Demo accounts</h4>
+      <div class="demo-grid">
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('admin','admin123','admin')">
+          <strong>Admin</strong><span>admin / admin123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('teacher','teacher123','teacher')">
+          <strong>Teacher</strong><span>teacher / teacher123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('student','student123','student')">
+          <strong>Student</strong><span>student / student123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('parent','parent123','parent')">
+          <strong>Parent</strong><span>parent / parent123</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

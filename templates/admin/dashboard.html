@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — ACADEX{% endblock %}
+{% block page_title %}School Dashboard{% endblock %}
+{% block page_subtitle %}Students, attendance, grades, alerts, and early support signals.{% endblock %}
+
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:1rem">
+  <div class="card stat">
+    <div class="label">Students</div>
+    <div class="value">{{ stats.students }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Needing Review</div>
+    <div class="value">{{ pulse|selectattr('status','in',['Needs Review','High Priority','Watch'])|list|length }}</div>
+    <div class="hint">Pulse Insight flags</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Active Interventions</div>
+    <div class="value">{{ stats.interventions }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">School Alerts</div>
+    <div class="value">{{ alerts|length }}</div>
+    <div class="hint">{{ stats.events }} active disruptions</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3>Students needing review</h3>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('pulse_insight') }}">Open Pulse</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Status</th><th>Score</th><th>Top reason</th></tr></thead>
+        <tbody>
+        {% for p in pulse[:6] %}
+          <tr>
+            <td><a href="{{ url_for('pulse_insight', student=p.student_id) }}">{{ p.student_name }}</a></td>
+            <td>
+              {% if p.status == 'Stable' %}<span class="badge badge-stable">Stable</span>
+              {% elif p.status == 'Watch' %}<span class="badge badge-watch">Watch</span>
+              {% elif p.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+              {% else %}<span class="badge badge-high">High Priority</span>{% endif %}
+            </td>
+            <td>{{ p.risk_score }}</td>
+            <td class="muted">{{ p.reasons[0] if p.reasons else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">No flagged students.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>School alerts</h3></div>
+    {% for a in alerts %}
+      <div class="alert-item {{ a.severity }}">
+        <strong>{{ a.title }}</strong>
+        <div class="muted">{{ a.body }}</div>
+      </div>
+    {% else %}
+      <p class="empty">No alerts.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Active interventions</h3>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('interventions') }}">Track</a>
+    </div>
+    <ul class="list-plain">
+      {% for i in interventions %}
+        <li>
+          <strong>{{ i.student_name }}</strong> — {{ i.intervention }}
+          <div class="muted">Before {{ i.before_score }}%
+            {% if i.after_score %} → After {{ i.after_score }}%{% endif %}
+            · {{ i.status }}
+          </div>
+        </li>
+      {% else %}
+        <li class="empty">No active interventions.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Upcoming exams</h3></div>
+    <ul class="list-plain">
+      {% for e in exams %}
+        <li>
+          <strong>{{ e.title }}</strong> · {{ e.class_name }}
+          <div class="muted">{{ e.subject }} — {{ e.exam_date }}</div>
+        </li>
+      {% else %}
+        <li class="empty">No exams listed.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-top:1rem">
+  <div class="card stat">
+    <div class="label">Attendance snapshot</div>
+    {% for a in attendance_today %}
+      <div class="hint">{{ a.status }}: {{ a.n }}</div>
+    {% else %}
+      <div class="hint">No recent attendance rows</div>
+    {% endfor %}
+  </div>
+  <div class="card stat">
+    <div class="label">Missing assignments</div>
+    <div class="value">{{ stats.assignments_missing }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Teachers</div>
+    <div class="value">{{ stats.teachers }}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Classes</div>
+    <div class="value">{{ stats.classes }}</div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Learning Materials — ACADEX{% endblock %}
+{% block page_title %}Learning Materials{% endblock %}
+{% block page_subtitle %}Lessons, worksheets, and notes — save them in Offline Learning.{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  {% for m in rows %}
+    <div class="card">
+      <div class="card-header">
+        <h3>{{ m.title }}</h3>
+        <span class="badge badge-info">{{ m.material_type }}</span>
+      </div>
+      <p class="muted">{{ m.subject }}</p>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('material_detail', mid=m.id) }}">Open</a>
+    </div>
+  {% else %}
+    <p class="empty">No materials.</p>
+  {% endfor %}
+</div>
+{% endblock %}

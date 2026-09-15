@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Pulse Insight — ACADEX{% endblock %}
+{% block page_title %}Pulse Insight{% endblock %}
+{% block page_subtitle %}Explainable early-warning scores from attendance, grades, assignments, and concept difficulty.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>All students</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Class</th><th>Status</th><th>Risk</th></tr></thead>
+        <tbody>
+        {% for p in results %}
+          <tr>
+            <td><a href="{{ url_for('pulse_insight', student=p.student_id) }}">{{ p.student_name }}</a></td>
+            <td>{{ p.class_name }}</td>
+            <td>
+              {% if p.status == 'Stable' %}<span class="badge badge-stable">Stable</span>
+              {% elif p.status == 'Watch' %}<span class="badge badge-watch">Watch</span>
+              {% elif p.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+              {% else %}<span class="badge badge-high">High Priority</span>{% endif %}
+            </td>
+            <td>{{ p.risk_score }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    {% if selected %}
+      <div class="card-header">
+        <h3>{{ selected.student_name }} · {{ selected.class_name }}</h3>
+        {% if selected.status == 'Stable' %}<span class="badge badge-stable">Stable</span>
+        {% elif selected.status == 'Watch' %}<span class="badge badge-watch">Watch</span>
+        {% elif selected.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+        {% else %}<span class="badge badge-high">High Priority</span>{% endif %}
+      </div>
+      <p class="muted">Risk score calculated from live database records: <strong>{{ selected.risk_score }}</strong></p>
+
+      <h3 style="margin-top:1rem">Why flagged</h3>
+      {% for r in selected.reasons %}
+        <div class="reason">{{ r }}</div>
+      {% else %}
+        <p class="empty">No risk factors — student is stable.</p>
+      {% endfor %}
+
+      <div class="rec-box">
+        <strong>Recommendation</strong>
+        {{ selected.recommendation }}
+      </div>
+
+      <h3 style="margin-top:1.2rem">Grade detail</h3>
+      <ul class="list-plain">
+        {% for g in selected.details.grades %}
+          <li>{{ g.subject }}: {{ g.previous or '—' }}% → {{ g.score }}%</li>
+        {% endfor %}
+      </ul>
+
+      <h3>Missing assignments</h3>
+      <ul class="list-plain">
+        {% for m in selected.details.missing %}
+          <li>{{ m.subject }} — {{ m.title }}</li>
+        {% else %}
+          <li class="empty">None</li>
+        {% endfor %}
+      </ul>
+
+      <h3>Concept difficulty</h3>
+      <ul class="list-plain">
+        {% for c in selected.details.concepts %}
+          <li>{{ c.concept_name }} ({{ c.subject }}) — {{ c.score }}% · repeated {{ c.difficulty_count }}×</li>
+        {% else %}
+          <li class="empty">None flagged</li>
+        {% endfor %}
+      </ul>
+
+      <p class="muted">Attendance: {{ selected.details.attendance.rate }}% recent · {{ selected.details.attendance.recent_absences }} absences</p>
+
+      {% if current_role in ['admin','teacher'] %}
+      <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+        <a class="btn" href="{{ url_for('interventions') }}">Create intervention</a>
+        <a class="btn btn-secondary" href="{{ url_for('edurecovery', student=selected.student_id) }}">EduRecovery</a>
+      </div>
+      {% endif %}
+    {% else %}
+      <p class="empty">Select a student.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

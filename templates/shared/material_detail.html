@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ material.title }} — ACADEX{% endblock %}
+{% block page_title %}{{ material.title }}{% endblock %}
+{% block page_subtitle %}{{ material.subject }} · {{ material.material_type }}{% endblock %}
+{% block content %}
+<div class="card">
+  <pre class="material-content">{{ material.content }}</pre>
+  <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+    <a class="btn btn-secondary" href="{{ url_for('materials_view') }}">Back</a>
+    {% if current_role == 'student' %}
+      <a class="btn" href="{{ url_for('offline_hub') }}">Save via Offline Hub</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

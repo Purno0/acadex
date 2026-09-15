@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Intervention Tracker — ACADEX{% endblock %}
+{% block page_title %}Intervention Tracker{% endblock %}
+{% block page_subtitle %}Record support actions and track before → after improvement.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Create intervention</h3>
+    <form method="post" action="{{ url_for('interventions_create') }}" class="form-grid">
+      <div class="form-row">
+        <label>Student</label>
+        <select name="student_id">
+          {% for s in students %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Intervention</label>
+        <input name="intervention" required placeholder="Targeted Math Practice" />
+      </div>
+      <div class="form-row">
+        <label>Before score (%)</label>
+        <input name="before_score" type="number" step="0.1" placeholder="Uses latest grade if blank" />
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Focus areas, schedule, materials…"></textarea>
+      </div>
+      <button class="btn" type="submit">Save intervention</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Tracking</h3>
+    {% for i in rows %}
+      <div style="padding:0.85rem 0;border-bottom:1px solid var(--border)">
+        <div class="card-header">
+          <strong>{{ i.student_name }}</strong>
+          {% if i.status == 'Improving' %}<span class="badge badge-improving">Improving</span>
+          {% elif i.status == 'Resolved' %}<span class="badge badge-stable">Resolved</span>
+          {% else %}<span class="badge badge-active">{{ i.status }}</span>{% endif %}
+        </div>
+        <div>{{ i.intervention }}</div>
+        <div class="muted">Before: {{ i.before_score }}% · After: {{ i.after_score if i.after_score is not none else '—' }} · {{ i.teacher_name }}</div>
+        {% if i.notes %}<div class="muted" style="margin-top:0.25rem">{{ i.notes }}</div>{% endif %}
+        <form method="post" action="{{ url_for('interventions_update', iid=i.id) }}" class="form-grid" style="margin-top:0.65rem;grid-template-columns:1fr 1fr 1fr auto;align-items:end">
+          <div class="form-row"><label>After score</label><input name="after_score" type="number" step="0.1" value="{{ i.after_score or '' }}" /></div>
+          <div class="form-row">
+            <label>Status</label>
+            <select name="status">
+              {% for st in ['Active','Improving','Resolved'] %}
+                <option {% if i.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-row"><label>Notes</label><input name="notes" value="{{ i.notes or '' }}" /></div>
+          <button class="btn btn-sm" type="submit">Update</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="empty">No interventions yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

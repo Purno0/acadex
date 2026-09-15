@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}ExamGap — ACADEX{% endblock %}
+{% block page_title %}ExamGap{% endblock %}
+{% block page_subtitle %}After an exam, find weak concepts and recommend targeted practice.{% endblock %}
+
+{% block content %}
+{% if current_role in ['admin','teacher'] %}
+<div class="card" style="margin-bottom:1rem">
+  <form method="get" class="form-grid" style="grid-template-columns:1fr auto;align-items:end">
+    <div class="form-row">
+      <label>Student</label>
+      <select name="student" onchange="this.form.submit()">
+        {% for s in students %}
+          <option value="{{ s.id }}" {% if s.id == student_id %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-secondary" type="submit">View</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Concept results</h3>
+    {% if gap and gap.concepts %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concept</th><th>Subject</th><th>Score</th></tr></thead>
+          <tbody>
+          {% for c in gap.concepts %}
+            <tr>
+              <td>{{ c.concept_name }}</td>
+              <td>{{ c.subject }}</td>
+              <td>
+                {% if c.score < 50 %}<span class="badge badge-high">{{ c.score }}%</span>
+                {% elif c.score < 70 %}<span class="badge badge-watch">{{ c.score }}%</span>
+                {% else %}<span class="badge badge-stable">{{ c.score }}%</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No concept data.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    {% if gap and gap.priority_gap %}
+      <h3>Priority Gap</h3>
+      <div class="rec-box">
+        <strong>{{ gap.priority_gap.concept_name }}</strong>
+        {{ gap.priority_gap.score }}% in {{ gap.priority_gap.subject }}
+      </div>
+      <p style="margin-top:1rem"><strong>Recommendation</strong></p>
+      <p>{{ gap.recommendation }}</p>
+    {% else %}
+      <p class="empty">No priority gap identified.</p>
+    {% endif %}
+
+    <h3 style="margin-top:1.25rem">Related exams</h3>
+    <ul class="list-plain">
+      {% for e in exams %}
+        <li>{{ e.title }} · {{ e.exam_date }}
+          {% if e.score is not none %}<span class="muted">— score {{ e.score }}%</span>{% endif %}
+        </li>
+      {% else %}
+        <li class="empty">No exams</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

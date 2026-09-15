@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Offline Learning — ACADEX{% endblock %}
+{% block page_title %}Offline Learning{% endblock %}
+{% block page_subtitle %}Real offline mode with Service Worker, Cache API, and IndexedDB. Save materials online, learn offline, sync when back.{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:1rem">
+  <div class="card-header">
+    <h3>Offline hub</h3>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <button class="btn" type="button" onclick="AcadexOffline.saveMaterialsForOffline()">Save for Offline</button>
+      <button class="btn btn-secondary" type="button" onclick="AcadexOffline.syncProgress().then(r => alert(r && r.ok ? ('Synced ' + (r.synced||0) + ' item(s)') : 'Sync failed or offline'))">Sync now</button>
+    </div>
+  </div>
+  <p class="muted">While online: save lessons, notes, worksheets, and recovery tasks. While offline: open saved materials, complete tasks, and store progress locally. When internet returns, progress syncs automatically.</p>
+</div>
+
+<div class="grid grid-2">
+  <div>
+    <h3 style="margin:0 0 0.75rem">Saved materials (IndexedDB)</h3>
+    <div id="offline-materials"></div>
+  </div>
+  <div>
+    <h3 style="margin:0 0 0.75rem">Recovery tasks (offline capable)</h3>
+    <div id="offline-tasks"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h3>Also available from server (save these while online)</h3>
+  <ul class="list-plain">
+    {% for m in materials %}
+      <li><a href="{{ url_for('material_detail', mid=m.id) }}">{{ m.title }}</a> — {{ m.subject }} · {{ m.material_type }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

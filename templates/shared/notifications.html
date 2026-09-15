@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Notifications — ACADEX{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}School alerts for your account.{% endblock %}
+{% block content %}
+<div class="card">
+  <ul class="list-plain">
+    {% for n in rows %}
+      <li>
+        <strong>{{ n.title }}</strong>
+        <div class="muted">{{ n.created_at }}</div>
+        <div>{{ n.body }}</div>
+      </li>
+    {% else %}
+      <li class="empty">No notifications.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

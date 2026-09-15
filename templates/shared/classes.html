@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Classes — ACADEX{% endblock %}
+{% block page_title %}Classes{% endblock %}
+{% block page_subtitle %}Class groups and enrolment counts.{% endblock %}
+{% block content %}
+<div class="grid grid-3">
+  {% for c in classes %}
+    <div class="card stat">
+      <div class="label">Grade {{ c.grade }}</div>
+      <div class="value">{{ c.name }}</div>
+      <div class="hint">{{ c.student_count }} students</div>
+      <div style="margin-top:0.75rem">
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('timetable_view', class_id=c.id) }}">Timetable</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

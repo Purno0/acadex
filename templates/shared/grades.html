@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Grades — ACADEX{% endblock %}
+{% block page_title %}Grades{% endblock %}
+{% block page_subtitle %}Current vs previous scores — declines feed Pulse Insight.{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Subject</th><th>Previous</th><th>Current</th><th>Date</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.subject }}</td>
+          <td>{{ r.previous_score or '—' }}%</td>
+          <td>
+            {% if r.previous_score and r.score < r.previous_score - 15 %}
+              <span class="badge badge-review">{{ r.score }}%</span>
+            {% else %}{{ r.score }}%{% endif %}
+          </td>
+          <td>{{ r.recorded_at }}</td>
+          <td class="muted">{{ r.note or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

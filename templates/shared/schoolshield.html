@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}SchoolShield — ACADEX{% endblock %}
+{% block page_title %}SchoolShield{% endblock %}
+{% block page_subtitle %}Track floods, cyclones, heat, emergencies, and closures — then route students to recovery.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <h3>Disruption events</h3>
+      <ul class="list-plain">
+        {% for e in events %}
+          <li>
+            <a href="{{ url_for('schoolshield', event=e.id) }}"><strong>{{ e.event_type }}</strong> — {{ e.class_name or 'All' }}</a>
+            <div class="muted">{{ e.start_date }} → {{ e.end_date }} · {{ e.missed_days }} days · {{ e.status }}</div>
+          </li>
+        {% else %}
+          <li class="empty">No events yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Record new disruption</h3>
+      <form method="post" action="{{ url_for('schoolshield_create') }}" class="form-grid">
+        <div class="form-row">
+          <label>Type</label>
+          <select name="event_type">
+            {% for t in event_types %}<option>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Class</label>
+          <select name="class_id">
+            <option value="1">8A</option>
+            <option value="2" selected>8B</option>
+            <option value="3">9A</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Start date</label><input type="date" name="start_date" required value="2026-09-14" /></div>
+        <div class="form-row"><label>End date</label><input type="date" name="end_date" required value="2026-09-18" /></div>
+        <div class="form-row"><label>Missed days</label><input type="number" name="missed_days" min="1" value="5" /></div>
+        <div class="form-row"><label>Description</label><textarea name="description" placeholder="School closed due to flooding…"></textarea></div>
+        <button class="btn" type="submit">Create SchoolShield event</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    {% if detail %}
+      <div class="card-header">
+        <h3>{{ detail.event_type }} · {{ detail.class_name }}</h3>
+        <span class="badge badge-high">{{ detail.status }}</span>
+      </div>
+      <p>{{ detail.description }}</p>
+      <p class="muted">Closed {{ detail.missed_days }} days ({{ detail.start_date }} → {{ detail.end_date }})</p>
+
+      <h3 style="margin-top:1rem">Affected students</h3>
+      <ul class="list-plain">
+        {% for s in affected %}
+          <li>
+            <strong>{{ s.name }}</strong> · {{ s.class_name }}
+            <div style="margin-top:0.35rem">
+              <a class="btn btn-sm" href="{{ url_for('schoolshield_recover', student_id=s.id, event=detail.id) }}">Send to recovery plan</a>
+            </div>
+          </li>
+        {% else %}
+          <li class="empty">No affected students linked.</li>
+        {% endfor %}
+      </ul>
+
+      <h3 style="margin-top:1rem">Missed lessons</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Subject</th><th>Lesson</th></tr></thead>
+          <tbody>
+          {% for m in missed %}
+            <tr><td>{{ m.student_name }}</td><td>{{ m.subject }}</td><td>{{ m.lesson_title }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Select or create an event.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

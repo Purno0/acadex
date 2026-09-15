@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}EduRecovery — ACADEX{% endblock %}
+{% block page_title %}EduRecovery{% endblock %}
+{% block page_subtitle %}Catch-up plans from missed days, missed lessons, weak concepts, and available recovery days.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Generate plan</h3>
+    <form method="post" action="{{ url_for('edurecovery_generate') }}" class="form-grid">
+      <div class="form-row">
+        <label>Student</label>
+        <select name="student_id">
+          {% for s in students %}
+            <option value="{{ s.id }}" {% if s.id == student_id %}selected{% endif %}>{{ s.name }} ({{ s.class_name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Available recovery days</label>
+        <input type="number" name="available_days" value="7" min="3" max="14" />
+      </div>
+      <button class="btn" type="submit">Generate catch-up plan</button>
+    </form>
+    <p class="muted" style="margin-top:0.85rem">Uses SchoolShield missed lessons + ExamGap weak concepts from the database.</p>
+
+    <h3 style="margin-top:1.25rem">Students</h3>
+    <ul class="list-plain">
+      {% for s in students %}
+        <li><a href="{{ url_for('edurecovery', student=s.id) }}">{{ s.name }}</a> <span class="muted">{{ s.class_name }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    {% if selected %}
+      <div class="card-header">
+        <h3>{{ selected.available_days }}-day catch-up plan</h3>
+        <span class="badge badge-active">{{ selected.status }}</span>
+      </div>
+      <p class="muted">Created {{ selected.created_at }}</p>
+      <div class="timeline" style="margin-top:1rem">
+        {% for t in selected.tasks %}
+          <div class="timeline-item">
+            <div class="day-chip">Day {{ t.day_number }}</div>
+            <div>
+              <strong>{{ t.subject }}: {{ t.title }}</strong>
+              <div class="muted">{{ t.task_type }} · {{ t.status }}</div>
+              <div>{{ t.content }}</div>
+              <div class="progress-bar"><span style="width:{{ t.progress or 0 }}%"></span></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">No plan yet. Generate one from student data.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

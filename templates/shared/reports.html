@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Reports — ACADEX{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block page_subtitle %}Pulse summary, interventions, and SchoolShield events.{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Pulse overview</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Status</th><th>Risk</th></tr></thead>
+        <tbody>
+        {% for p in pulse %}
+          <tr>
+            <td>{{ p.student_name }}</td>
+            <td>{{ p.status }}</td>
+            <td>{{ p.risk_score }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <h3>Interventions by status</h3>
+      <ul class="list-plain">
+        {% for i in intervention_stats %}
+          <li>{{ i.status }}: <strong>{{ i.n }}</strong></li>
+        {% else %}
+          <li class="empty">None</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>SchoolShield by type</h3>
+      <ul class="list-plain">
+        {% for e in event_stats %}
+          <li>{{ e.event_type }}: <strong>{{ e.n }}</strong></li>
+        {% else %}
+          <li class="empty">None</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Homework — ACADEX{% endblock %}
+{% block page_title %}Homework{% endblock %}
+{% block page_subtitle %}Assigned work by class.{% endblock %}
+{% block content %}
+<div class="card">
+  <ul class="list-plain">
+    {% for r in rows %}
+      <li>
+        <strong>{{ r.title }}</strong>
+        {% if r.class_name %} · {{ r.class_name }}{% endif %}
+        <div class="muted">{{ r.subject }} · due {{ r.due_date }}</div>
+        <div>{{ r.description }}</div>
+      </li>
+    {% else %}
+      <li class="empty">No homework.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

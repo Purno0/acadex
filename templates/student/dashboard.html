@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — ACADEX{% endblock %}
+{% block page_title %}Hi, {{ current_name.split()[0] }}{% endblock %}
+{% block page_subtitle %}Today’s timetable, homework, recovery tasks, and learning materials.{% endblock %}
+
+{% block content %}
+<div class="grid grid-3" style="margin-bottom:1rem">
+  <div class="card stat">
+    <div class="label">Your Pulse status</div>
+    <div>
+      {% if pulse.status == 'Stable' %}<span class="badge badge-stable">Stable</span>
+      {% elif pulse.status == 'Watch' %}<span class="badge badge-watch">Watch</span>
+      {% elif pulse.status == 'Needs Review' %}<span class="badge badge-review">Needs Review</span>
+      {% else %}<span class="badge badge-high">High Priority</span>{% endif %}
+    </div>
+    <div class="hint">Support is available — this is not a medical diagnosis.</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Priority ExamGap</div>
+    <div class="value" style="font-size:1.15rem">
+      {% if gap and gap.priority_gap %}{{ gap.priority_gap.concept_name }}{% else %}—{% endif %}
+    </div>
+    <div class="hint">{% if gap and gap.priority_gap %}{{ gap.priority_gap.score }}%{% endif %}</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Offline Learning</div>
+    <div style="margin-top:0.4rem"><a class="btn btn-sm" href="{{ url_for('offline_hub') }}">Open offline hub</a></div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Today’s timetable · {{ today }}</h3>
+    <ul class="list-plain">
+      {% for t in timetable %}
+        <li><strong>Period {{ t.period }}</strong> — {{ t.subject }} <span class="muted">({{ t.teacher_name }})</span></li>
+      {% else %}
+        <li class="empty">No classes listed for today.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Homework</h3>
+    <ul class="list-plain">
+      {% for h in homework %}
+        <li><strong>{{ h.title }}</strong> · due {{ h.due_date }}<div class="muted">{{ h.subject }}</div></li>
+      {% else %}
+        <li class="empty">No homework.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Recovery tasks</h3>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('student_recovery') }}">Full plan</a>
+    </div>
+    <ul class="list-plain">
+      {% for t in recovery_tasks %}
+        <li>Day {{ t.day_number }} — {{ t.subject }}: {{ t.title }}
+          <div class="muted">{{ t.status }}</div>
+        </li>
+      {% else %}
+        <li class="empty">No recovery tasks yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Upcoming exams</h3>
+    <ul class="list-plain">
+      {% for e in exams %}
+        <li><strong>{{ e.title }}</strong> · {{ e.exam_date }}<div class="muted">{{ e.subject }}</div></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Learning materials</h3>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('materials_view') }}">All</a>
+    </div>
+    <ul class="list-plain">
+      {% for m in materials %}
+        <li><a href="{{ url_for('material_detail', mid=m.id) }}">{{ m.title }}</a> <span class="muted">{{ m.material_type }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Notifications</h3>
+    <ul class="list-plain">
+      {% for n in notifications %}
+        <li><strong>{{ n.title }}</strong><div class="muted">{{ n.body }}</div></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

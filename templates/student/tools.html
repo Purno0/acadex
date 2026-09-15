@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Study Tools — ACADEX{% endblock %}
+{% block page_title %}Study Tools{% endblock %}
+{% block page_subtitle %}Simple notes, to-do, calculator, study planner, and focus timer.{% endblock %}
+
+{% block content %}
+<div class="tools-grid">
+  <div class="card">
+    <h3>Notes</h3>
+    <form method="post" action="{{ url_for('student_notes_add') }}" class="form-grid">
+      <div class="form-row"><label>Title</label><input name="title" required /></div>
+      <div class="form-row"><label>Content</label><textarea name="content" required></textarea></div>
+      <button class="btn btn-sm" type="submit">Add note</button>
+    </form>
+    <ul class="list-plain" style="margin-top:1rem">
+      {% for n in notes %}
+        <li><strong>{{ n.title }}</strong><div class="muted">{{ n.content }}</div></li>
+      {% else %}
+        <li class="empty">No notes yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>To-do</h3>
+    <form method="post" action="{{ url_for('student_todos_add') }}" class="form-grid" style="grid-template-columns:1fr auto;align-items:end">
+      <div class="form-row"><label>Task</label><input name="title" required /></div>
+      <button class="btn btn-sm" type="submit">Add</button>
+    </form>
+    <ul class="list-plain" style="margin-top:1rem">
+      {% for t in todos %}
+        <li style="display:flex;justify-content:space-between;gap:0.75rem;align-items:center">
+          <span style="{% if t.is_done %}text-decoration:line-through;color:var(--muted){% endif %}">{{ t.title }}</span>
+          <form method="post" action="{{ url_for('student_todos_toggle', tid=t.id) }}">
+            <button class="btn btn-secondary btn-sm" type="submit">{% if t.is_done %}Undo{% else %}Done{% endif %}</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="empty">No tasks.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Calculator</h3>
+    <div class="calc">
+      <input id="calc-display" readonly />
+      {% for v in ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+'] %}
+        <button type="button" class="{% if v in ['/','*','-','+','='] %}op{% endif %}" onclick="calcPress('{{ v }}')">{{ v }}</button>
+      {% endfor %}
+      <button type="button" onclick="calcPress('C')" style="grid-column:1/-1">Clear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Focus Timer</h3>
+    <div id="timer-display" class="timer-display">25:00</div>
+    <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-sm" type="button" onclick="startTimer()">Start</button>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="pauseTimer()">Pause</button>
+      <button class="btn btn-secondary btn-sm" type="button" onclick="resetTimer()">Reset</button>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h3>Study Planner</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Day</th><th>Subject</th><th>Task</th></tr></thead>
+        <tbody>
+        {% for s in study %}
+          <tr><td>{{ s.day }}</td><td>{{ s.subject }}</td><td>{{ s.task }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="empty">No plan items.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
