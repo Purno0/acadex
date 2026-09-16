@@ -1,8 +1,13 @@
 """SQLite database setup for Acadex."""
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "data" / "acadex.db"
+# Local: project data/. Vercel/Lambda: only /tmp is writable.
+if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+    DB_PATH = Path("/tmp") / "acadex.db"
+else:
+    DB_PATH = Path(__file__).parent / "data" / "acadex.db"
 
 
 def get_db():

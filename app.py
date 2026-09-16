@@ -2,6 +2,7 @@
 from datetime import datetime
 from functools import wraps
 import json
+import threading
 
 from flask import (
     Flask,
@@ -23,6 +24,21 @@ from seed import seed
 app = Flask(__name__)
 app.secret_key = "acadex-demo-secret-key-change-in-production"
 
+_db_ready = False
+_db_lock = threading.Lock()
+
+
+def _ensure_db():
+    """Create schema and seed demo users. Needed on Vercel (no __main__)."""
+    global _db_ready
+    if _db_ready:
+        return
+    with _db_lock:
+        if _db_ready:
+            return
+        bootstrap()
+        _db_ready = True
+
 
 def login_required(roles=None):
     def decorator(fn):
@@ -42,6 +58,7 @@ def login_required(roles=None):
 
 @app.before_request
 def load_user():
+    _ensure_db()
     g.user = None
     g.student = None
     g.teacher = None
@@ -988,12 +1005,14 @@ def inject_globals():
 
 
 def bootstrap():
+    global _db_ready
     init_db()
     conn = get_db()
     count = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
     conn.close()
     if count == 0:
         seed()
+    _db_ready = True
 
 
 if __name__ == "__main__":
