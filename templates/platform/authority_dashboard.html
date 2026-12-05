@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Authority Dashboard — ACADEX{% endblock %}
+{% block page_title %}Education Authority Dashboard{% endblock %}
+{% block page_subtitle %}Regional equity, demand and resource oversight for education authorities.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">All figures below are fictional sample data. Real authority deployments connect to live institutional data via CSV import or the admin UI.</div>
+
+<div class="stat-grid">
+  <div class="card stat"><span class="label">Schools in region</span><span class="value">{{ stats.total_schools }}</span></div>
+  <div class="card stat alert-stat"><span class="label">Critical priority</span><span class="value">{{ stats.critical_priority }}</span></div>
+  <div class="card stat warn-stat"><span class="label">High priority</span><span class="value">{{ stats.high_priority }}</span></div>
+  <div class="card stat"><span class="label">Students</span><span class="value">{{ "{:,.0f}".format(stats.total_students) }}</span></div>
+  <div class="card stat info-stat"><span class="label">Projected {{ demand.latest_proj_year or '' }}</span><span class="value">{{ "{:,.0f}".format(demand.projected_students) }}</span><span class="hint">+{{ demand.projected_teacher_gap }} teachers · +{{ demand.projected_classroom_gap }} classrooms</span></div>
+  <div class="card stat ok-stat"><span class="label">Subsidies disbursed</span><span class="value">{{ "{:,.0f}".format(stats.total_subsidy_amount) }}</span><span class="hint">BDT</span></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Regional equity breakdown</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Region</th><th>Schools</th><th>Students</th><th>Critical</th><th>High</th></tr></thead>
+        <tbody>
+        {% for r in stats.by_region %}<tr><td>{{ r.region }}</td><td>{{ r.school_count }}</td><td>{{ "{:,.0f}".format(r.students) }}</td><td>{{ r.critical or 0 }}</td><td>{{ r.high or 0 }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('equity_dashboard') }}">Full equity dashboard</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_map') }}">Equity map</a>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Demand forecast by region</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Region</th><th>Base</th><th>Growth</th><th>5-yr projected</th><th>Teacher gap</th><th>Classroom gap</th></tr></thead>
+        <tbody>
+        {% for fc in forecasts %}
+        <tr><td><a href="{{ url_for('demand_dashboard', region=fc.region) }}">{{ fc.region }}</a></td><td>{{ "{:,.0f}".format(fc.base_enrolled) }}</td><td>{{ fc.growth_rate if fc.growth_rate is not none else '—' }}%</td><td>{{ "{:,.0f}".format(fc.projections[-1].projected_students) if fc.projections and fc.projections[-1].projected_students else '—' }}</td><td>{{ fc.projections[-1].capacity_gap_teachers if fc.projections else '—' }}</td><td>{{ fc.projections[-1].capacity_gap_classrooms if fc.projections else '—' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row"><a class="btn btn-sm" href="{{ url_for('demand_dashboard') }}">Demand dashboard</a></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h3>Top priority schools requiring attention</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Region</th><th>Score</th><th>Category</th><th>Profile</th></tr></thead>
+      <tbody>
+      {% for s in ranking %}
+      <tr><td>{{ s.name }}</td><td>{{ s.region }}</td><td><strong>{{ s.priority_score if s.priority_score is not none else '—' }}</strong></td><td>{% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>{% elif s.category == 'High' %}<span class="badge badge-high">High</span>{% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>{% else %}<span class="badge badge-lower">Lower</span>{% endif %}</td><td><a class="btn btn-sm btn-secondary" href="{{ url_for('equity_school_profile', school_id=s.id) }}">View</a></td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No schools ranked.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

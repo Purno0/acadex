@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Demand Data Management — ACADEX{% endblock %}
+{% block page_title %}Demand Data Management{% endblock %}
+{% block page_subtitle %}Enter historical enrolment and demographic inputs that drive the forecasts.{% endblock %}
+
+{% block content %}
+<div class="tab-bar">
+  <button type="button" data-tab-group="data" onclick="showTab('data',0)" class="{{ 'active' if tab == 'demographic' }}">Demographic inputs</button>
+  <button type="button" data-tab-group="data" onclick="showTab('data',1)" class="{{ 'active' if tab == 'enrolment' }}">Enrolment history</button>
+</div>
+
+<div data-tab-panel="data" class="tab-panel {{ 'active' if tab == 'demographic' }}">
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Existing demographic inputs ({{ demos|length }})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Region</th><th>Year</th><th>School-age pop</th><th>Birth rate</th><th>Migration</th><th>Progression %</th><th>Dropout %</th></tr></thead>
+          <tbody>
+          {% for d in demos %}
+          <tr>
+            <td>{{ d.region }}</td><td>{{ d.year }}</td>
+            <td>{{ "{:,.0f}".format(d.school_age_population) if d.school_age_population else '—' }}</td>
+            <td>{{ d.birth_rate_per_1000 if d.birth_rate_per_1000 is not none else '—' }}</td>
+            <td>{{ d.net_migration_rate if d.net_migration_rate is not none else '—' }}</td>
+            <td>{{ (d.progression_rate * 100)|round(1) if d.progression_rate is not none else '—' }}</td>
+            <td>{{ (d.dropout_rate * 100)|round(1) if d.dropout_rate is not none else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty">No demographic data yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Add / update demographic input</h3>
+      <p class="muted">Submitting an existing region+year updates the row in place. Rates are decimals (0.95 = 95%).</p>
+      <form method="post" action="{{ url_for('demand_demographic_create') }}" class="form-grid">
+        <div class="grid grid-2">
+          <div class="form-row"><label>Region</label>
+            <select name="region" required>
+              {% for r in regions %}<option>{{ r }}</option>{% endfor %}
+              <option value="Urban">Urban</option><option value="Peri-urban">Peri-urban</option>
+              <option value="Rural">Rural</option><option value="Remote">Remote</option>
+            </select>
+          </div>
+          <div class="form-row"><label>Year</label><input type="number" name="year" required value="2026" /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-row"><label>School-age population</label><input type="number" name="school_age_population" /></div>
+          <div class="form-row"><label>Birth rate (per 1000)</label><input type="number" step="0.1" name="birth_rate_per_1000" /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-row"><label>Net migration rate (per 1000)</label><input type="number" step="0.1" name="net_migration_rate" /></div>
+          <div class="form-row"><label>Progression rate (0-1)</label><input type="number" step="0.001" name="progression_rate" placeholder="0.95" /></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-row"><label>Dropout rate (0-1)</label><input type="number" step="0.001" name="dropout_rate" placeholder="0.04" /></div>
+          <div class="form-row"><label>Notes</label><input name="notes" /></div>
+        </div>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div data-tab-panel="data" class="tab-panel {{ 'active' if tab == 'enrolment' }}">
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Enrolment history ({{ enr|length }})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>School</th><th>Year</th><th>Grade</th><th>Enrolled</th><th>Dropouts</th><th>Promoted</th></tr></thead>
+          <tbody>
+          {% for e in enr[:60] %}
+          <tr>
+            <td>{{ e.school_name or '—' }}</td><td>{{ e.year }}</td><td>{{ e.grade or 'Whole school' }}</td>
+            <td>{{ e.enrolled or '—' }}</td><td>{{ e.dropouts or 0 }}</td><td>{{ e.promoted or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty">No enrolment history yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if enr|length > 60 %}<p class="help-text">Showing first 60 of {{ enr|length }} records.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h3>Add / update enrolment record</h3>
+      <p class="muted">Leave grade blank for whole-school totals. Submitting an existing school+year+grade updates in place.</p>
+      <form method="post" action="{{ url_for('demand_enrolment_create') }}" class="form-grid">
+        <div class="form-row"><label>School</label>
+          <select name="school_id" required>
+            {% for s in schools %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-row"><label>Year</label><input type="number" name="year" required value="2026" /></div>
+          <div class="form-row"><label>Grade (optional)</label><input name="grade" placeholder="e.g. 8 / blank for whole school" /></div>
+        </div>
+        <div class="grid grid-3">
+          <div class="form-row"><label>Enrolled</label><input type="number" name="enrolled" /></div>
+          <div class="form-row"><label>Dropouts</label><input type="number" name="dropouts" value="0" /></div>
+          <div class="form-row"><label>Promoted</label><input type="number" name="promoted" value="0" /></div>
+        </div>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

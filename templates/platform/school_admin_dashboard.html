@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}School Administrator Dashboard — ACADEX{% endblock %}
+{% block page_title %}School Administrator Dashboard{% endblock %}
+{% block page_subtitle %}Manage your school's equity profile, resource availability, and assistance requests.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">In a production deployment, school admins see only their own school. The demo shows all registered schools so you can explore the workflow.</div>
+
+<div class="card" style="margin-bottom:1rem">
+  <h3>Registered schools ({{ schools|length }})</h3>
+  <p class="muted">Click a school to view its equity profile, update its resource inventory, or generate a recovery recommendation.</p>
+  <div class="school-card-grid">
+    {% for s in schools %}
+    <a class="school-card" href="{{ url_for('equity_school_profile', school_id=s.id) }}">
+      <h4>{{ s.name }}</h4>
+      <div class="meta">{{ s.district }} · {{ s.region }} · {{ s.school_type }}</div>
+      <div class="meta">{{ s.total_students or 0 }} students · {{ s.total_teachers or 0 }} teachers</div>
+    </a>
+    {% else %}<div class="empty">No schools registered.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>What you can do here</h3>
+    <ul class="list-plain">
+      <li><strong>View your equity profile</strong> — see the priority score, factor breakdown, and resource tiles.</li>
+      <li><strong>Update resource inventory</strong> — keep student, teacher and classroom counts current. A historical snapshot is saved on every update.</li>
+      <li><strong>Submit assistance requests</strong> — detected shortages generate recommendations you can review.</li>
+      <li><strong>Track allocations</strong> — see what resources have been promised and what has actually arrived.</li>
+      <li><strong>Access multilingual resources</strong> — download free learning materials for your students.</li>
+      <li><strong>Teacher development</strong> — browse training and teaching guidance.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Quick links</h3>
+    <div class="action-row" style="flex-direction:column;align-items:stretch">
+      <a class="btn btn-sm" href="{{ url_for('equity_shortages') }}">View resource shortages</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_priority') }}">Priority index</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_subsidies') }}">Subsidies</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('demand_data', tab='enrolment') }}">Record enrolment data</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('access_multilingual') }}">Multilingual resources</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('access_teacher_dev') }}">Teacher development</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

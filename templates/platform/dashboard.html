@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Platform Overview — ACADEX{% endblock %}
+{% block page_title %}Platform Overview{% endblock %}
+{% block page_subtitle %}Four interconnected systems: Student Intelligence, Demand Forecasting, Education Equity, and Affordable Learning Access.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">
+  <strong>Sample data notice:</strong> School, equity, demand and subsidy figures shown across the platform are fictional sample data for demonstration. Replace via the admin UI or CSV import before production use.
+</div>
+
+<div class="stat-grid">
+  <div class="card stat">
+    <span class="label">Schools Monitored</span>
+    <span class="value">{{ stats.total_schools }}</span>
+    <span class="hint">{{ stats.critical_priority }} critical · {{ stats.high_priority }} high priority</span>
+  </div>
+  <div class="card stat">
+    <span class="label">Students Represented</span>
+    <span class="value">{{ stats.total_students }}</span>
+    <span class="hint">Across all registered schools</span>
+  </div>
+  <div class="card stat">
+    <span class="label">Teachers Represented</span>
+    <span class="value">{{ stats.total_teachers }}</span>
+    <span class="hint">{{ stats.teacher_shortages }} schools with teacher shortages</span>
+  </div>
+  <div class="card stat alert-stat">
+    <span class="label">Schools Needing Assistance</span>
+    <span class="value">{{ stats.still_needs_assistance }}</span>
+    <span class="hint">With open resource shortages</span>
+  </div>
+  <div class="card stat ok-stat">
+    <span class="label">Schools Receiving Subsidies</span>
+    <span class="value">{{ stats.subsidised_schools }}</span>
+    <span class="hint">{{ "{:,.0f}".format(stats.total_subsidy_amount) }} BTD allocated</span>
+  </div>
+  <div class="card stat warn-stat">
+    <span class="label">Limited Digital Access</span>
+    <span class="value">{{ stats.limited_digital }}</span>
+    <span class="hint">No internet or zero devices</span>
+  </div>
+  <div class="card stat info-stat">
+    <span class="label">Projected Demand ({{ demand.latest_proj_year or 'n/a' }})</span>
+    <span class="value">{{ "{:,.0f}".format(demand.projected_students) }}</span>
+    <span class="hint">+{{ demand.projected_teacher_gap }} teachers · +{{ demand.projected_classroom_gap }} classrooms needed</span>
+  </div>
+  <div class="card stat warn-stat">
+    <span class="label">Students Flagged (Pulse)</span>
+    <span class="value">{{ pulse_summary.flagged_count }} / {{ pulse_summary.total_students }}</span>
+    <span class="hint">{{ pulse_summary.high_priority_pct }}% high priority</span>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>System 3 — Education Equity &amp; Resource Allocation <span class="system-tag s3">Priority</span></h3>
+    <p class="muted">Identify disadvantaged schools, measure disparities, detect shortages, prioritise communities, and monitor support distribution.</p>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('equity_dashboard') }}">Equity Dashboard</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_priority') }}">Priority Index</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_shortages') }}">Shortages</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_map') }}">Equity Map</a>
+    </div>
+    <h4 style="margin:1rem 0 0.5rem;font-size:0.9rem">Top priority schools</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>School</th><th>Region</th><th>Score</th><th>Category</th></tr></thead>
+        <tbody>
+        {% for s in ranking %}
+          <tr>
+            <td><a href="{{ url_for('equity_school_profile', school_id=s.id) }}">{{ s.name }}</a></td>
+            <td>{{ s.region }}</td>
+            <td>{{ s.priority_score if s.priority_score is not none else '—' }}</td>
+            <td>
+              {% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>
+              {% elif s.category == 'High' %}<span class="badge badge-high">High</span>
+              {% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>
+              {% elif s.category == 'Lower' %}<span class="badge badge-lower">Lower</span>
+              {% else %}<span class="badge badge-info">Unscored</span>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">No schools registered yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>System 2 — Education Demand Forecasting <span class="system-tag s2">New</span></h3>
+    <p class="muted">Project future student populations, teacher and classroom demand, and capacity shortages from real enrolment and demographic data.</p>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('demand_dashboard') }}">Demand Dashboard</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('demand_data') }}">Manage Data</a>
+    </div>
+    <h4 style="margin:1rem 0 0.5rem;font-size:0.9rem">Current capacity vs projected demand</h4>
+    <div class="bar-chart">
+      <div class="bar-row">
+        <span class="bar-label">Current students</span>
+        <div class="bar-track"><div class="bar-fill green" style="width: {{ min(demand.current_students / max(demand.current_capacity, 1) * 100, 100) }}%"></div></div>
+        <span class="bar-value">{{ "{:,.0f}".format(demand.current_students) }}</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Current capacity</span>
+        <div class="bar-track"><div class="bar-fill blue" style="width:100%"></div></div>
+        <span class="bar-value">{{ "{:,.0f}".format(demand.current_capacity) }}</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Projected {{ demand.latest_proj_year or '' }}</span>
+        <div class="bar-track"><div class="bar-fill red" style="width: {{ min(demand.projected_students / max(demand.current_capacity, 1) * 100, 100) }}%"></div></div>
+        <span class="bar-value">{{ "{:,.0f}".format(demand.projected_students) }}</span>
+      </div>
+    </div>
+    <p class="help-text">Utilisation today: {{ demand.utilisation_pct or '—' }}%. Projected additional teachers needed: {{ demand.projected_teacher_gap }}; classrooms: {{ demand.projected_classroom_gap }}.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:1rem">
+  <div class="card">
+    <h3>System 1 — Student Intelligence <span class="system-tag s1">Existing</span></h3>
+    <p class="muted">Pulse Insight, EduRecovery, ExamGap and Intervention Tracker — preserved and feeding aggregated signals into equity scoring.</p>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('pulse_insight') }}">Pulse Insight</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('edurecovery') }}">EduRecovery</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('examgap_view') }}">ExamGap</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('interventions') }}">Interventions</a>
+    </div>
+    <h4 style="margin:1rem 0 0.5rem;font-size:0.9rem">Pulse status distribution (aggregated, anonymised)</h4>
+    <div class="bar-chart">
+      <div class="bar-row"><span class="bar-label">Stable</span><div class="bar-track"><div class="bar-fill green" style="width:{{ pulse_summary.stable_pct }}%"></div></div><span class="bar-value">{{ pulse_summary.stable_pct }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Watch</span><div class="bar-track"><div class="bar-fill amber" style="width:{{ pulse_summary.watch_pct }}%"></div></div><span class="bar-value">{{ pulse_summary.watch_pct }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Needs Review</span><div class="bar-track"><div class="bar-fill" style="width:{{ pulse_summary.needs_review_pct }}%"></div></div><span class="bar-value">{{ pulse_summary.needs_review_pct }}%</span></div>
+      <div class="bar-row"><span class="bar-label">High Priority</span><div class="bar-track"><div class="bar-fill red" style="width:{{ pulse_summary.high_priority_pct }}%"></div></div><span class="bar-value">{{ pulse_summary.high_priority_pct }}%</span></div>
+    </div>
+    <p class="help-text">Individual student records remain visible only to authorised teachers and admins. Equity scoring uses aggregated ratios only.</p>
+  </div>
+
+  <div class="card">
+    <h3>System 4 — Affordable Learning Access <span class="system-tag s4">Expanded</span></h3>
+    <p class="muted">Offline learning (preserved), multilingual resources, subsidised access, and teacher development.</p>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('access_hub') }}">Access Hub</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('access_multilingual') }}">Multilingual ({{ multi_count }})</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('access_teacher_dev') }}">Teacher Dev ({{ tdev_count }})</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('access_subsidised') }}">Subsidised Access</a>
+    </div>
+    <h4 style="margin:1rem 0 0.5rem;font-size:0.9rem">Recent resource shortages</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>School</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for s in recent_shortages %}
+          <tr>
+            <td>{{ s.school_name }}</td>
+            <td>{{ s.shortage_type }}</td>
+            <td>
+              {% if s.severity == 'Critical' %}<span class="badge badge-critical">Critical</span>
+              {% elif s.severity == 'High' %}<span class="badge badge-high">High</span>
+              {% else %}<span class="badge badge-moderate">{{ s.severity }}</span>{% endif %}
+            </td>
+            <td><span class="badge badge-info">{{ s.status }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">No shortages detected.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

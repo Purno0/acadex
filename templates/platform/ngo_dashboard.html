@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}NGO Dashboard — ACADEX{% endblock %}
+{% block page_title %}NGO / Development Org Dashboard{% endblock %}
+{% block page_subtitle %}Beneficiary schools, subsidy programmes, and allocation tracking.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">Beneficiary schools and subsidy figures are fictional sample data for demonstration.</div>
+
+<div class="stat-grid">
+  <div class="card stat"><span class="label">Beneficiary Schools</span><span class="value">{{ beneficiary_schools|length }}</span></div>
+  <div class="card stat"><span class="label">Active Subsidies</span><span class="value">{{ subsidies|length }}</span></div>
+  <div class="card stat ok-stat"><span class="label">Total Disbursed</span><span class="value">{{ "{:,.0f}".format(total_disbursed) }}</span><span class="hint">BDT (approved + released)</span></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Beneficiary schools</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>School</th><th>Region</th><th>Priority</th><th>Reason</th></tr></thead>
+        <tbody>
+        {% for s in beneficiary_schools %}
+        <tr><td><a href="{{ url_for('equity_school_profile', school_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.region }}</td><td>{{ s.priority_score if s.priority_score is not none else '—' }} ({{ s.category or '—' }})</td><td><small class="muted">{{ s.reason }}</small></td></tr>
+        {% else %}<tr><td colspan="4" class="empty">No beneficiary schools.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row"><a class="btn btn-sm" href="{{ url_for('access_subsidised') }}">Manage eligibility</a></div>
+  </div>
+  <div class="card">
+    <h3>Subsidy programmes</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>School</th><th>Programme</th><th>Amount</th><th>Approval</th><th>Distribution</th></tr></thead>
+        <tbody>
+        {% for s in subsidies[:15] %}
+        <tr><td>{{ s.school_name }}</td><td>{{ s.programme_name }}</td><td>{{ "{:,.0f}".format(s.amount) }}</td><td><span class="badge badge-{{ s.approval_status|lower }}">{{ s.approval_status }}</span></td><td><span class="badge badge-{{ s.distribution_status|lower|replace(' ','-') }}">{{ s.distribution_status }}</span></td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No subsidies.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('equity_subsidies') }}">All subsidies</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_allocations') }}">Allocation tracker</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_reports', type='subsidy') }}">Impact report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

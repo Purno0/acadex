@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — ACADEX{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+{% block page_subtitle %}Administrative actions recorded for accountability.{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Recent administrative actions ({{ rows|length }})</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>Actor</th><th>Role</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.created_at }}</td>
+        <td>{{ r.actor or '—' }}</td>
+        <td>{{ r.role or '—' }}</td>
+        <td><strong>{{ r.action }}</strong></td>
+        <td>{{ r.entity or '—' }}{% if r.entity_id %} #{{ r.entity_id }}{% endif %}</td>
+        <td><small class="muted">{{ r.detail or '' }}</small></td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="empty">No actions recorded yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Education Demand Forecasting — ACADEX{% endblock %}
+{% block page_title %}Education Demand Forecasting{% endblock %}
+{% block page_subtitle %}System 2 — Project future student populations, teacher and classroom demand from real enrolment and demographic data.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">
+  <strong>Sample data:</strong> Demographic and enrolment inputs are fictional sample data. Forecasts are computed from whatever data exists; missing data is flagged as incomplete rather than fabricated.
+</div>
+
+<div class="stat-grid">
+  <div class="card stat"><span class="label">Regions Tracked</span><span class="value">{{ summary.regions_count }}</span><span class="hint">Urban / Peri-urban / Rural / Remote</span></div>
+  <div class="card stat"><span class="label">Current Students</span><span class="value">{{ "{:,.0f}".format(summary.current_students) }}</span><span class="hint">Across registered schools</span></div>
+  <div class="card stat"><span class="label">Current Capacity</span><span class="value">{{ "{:,.0f}".format(summary.current_capacity) }}</span><span class="hint">{{ summary.utilisation_pct or '—' }}% utilisation</span></div>
+  <div class="card stat info-stat"><span class="label">Projected {{ summary.latest_proj_year or 'n/a' }}</span><span class="value">{{ "{:,.0f}".format(summary.projected_students) }}</span><span class="hint">Across all regions</span></div>
+  <div class="card stat alert-stat"><span class="label">Teacher Gap ({{ summary.latest_proj_year or 'n/a' }})</span><span class="value">+{{ summary.projected_teacher_gap }}</span><span class="hint">Qualified teachers needed</span></div>
+  <div class="card stat alert-stat"><span class="label">Classroom Gap ({{ summary.latest_proj_year or 'n/a' }})</span><span class="value">+{{ summary.projected_classroom_gap }}</span><span class="hint">Classrooms needed</span></div>
+</div>
+
+<div class="card" style="margin-bottom:1rem">
+  <form class="filter-bar" method="get" style="margin-bottom:0">
+    <div class="form-row">
+      <label for="region">Region</label>
+      <select id="region" name="region" onchange="this.form.submit()">
+        <option value="">All regions (summary)</option>
+        {% for fc in all_forecasts %}<option value="{{ fc.region }}" {{ 'selected' if region == fc.region }}>{{ fc.region }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label for="years">Years ahead</label>
+      <select id="years" name="years" onchange="this.form.submit()">
+        {% for n in [3, 5, 7, 10] %}<option value="{{ n }}" {{ 'selected' if years == n }}>{{ n }} years</option>{% endfor %}
+      </select>
+    </div>
+    <form method="post" action="{{ url_for('demand_refresh') }}" style="display:inline">
+      <button class="btn btn-sm btn-secondary" type="submit">Recompute &amp; save projections</button>
+    </form>
+  </form>
+</div>
+
+{% if forecast %}
+<div class="card">
+  <h3>{{ forecast.region }} — forecast details</h3>
+  {% if forecast.incomplete %}
+  <div class="incomplete-banner"><strong>Incomplete forecast:</strong> Some input data is missing. The projection below assumes no growth where data is unavailable. Add enrolment history or demographic inputs to improve accuracy.</div>
+  {% endif %}
+  <div class="grid grid-2">
+    <div>
+      <p><strong>Base year:</strong> {{ forecast.base_year }} · <strong>Base enrolment:</strong> {{ "{:,.0f}".format(forecast.base_enrolled) }}</p>
+      <p><strong>Growth rate:</strong> {{ forecast.growth_rate }}% per year (source: {{ forecast.data_source }})</p>
+      <p class="muted">Actual historical data is shown solid; projections are dashed.</p>
+      <div class="line-chart">
+        {% set all_points = forecast.history + forecast.projections %}
+        {% set max_val = all_points | map(attribute='enrolled' if false else 'projected_students') | reject('none') | list %}
+        {% set hist_vals = forecast.history | map(attribute='enrolled') | reject('none') | list %}
+        {% set proj_vals = forecast.projections | map(attribute='projected_students') | reject('none') | list %}
+        {% set combined = hist_vals + proj_vals %}
+        {% set max_y = combined | max if combined else 100 %}
+        {% set min_y = 0 %}
+        {% set years_all = forecast.history | map(attribute='year') | list + forecast.projections | map(attribute='year') | list %}
+        {% set min_x = years_all | min if years_all else forecast.base_year %}
+        {% set max_x = years_all | max if years_all else forecast.base_year %}
+        {% set x_range = (max_x - min_x) if (max_x - min_x) > 0 else 1 %}
+        <svg viewBox="0 0 600 240" role="img" aria-label="Enrolment forecast chart">
+          {% for i in range(5) %}
+          {% set y = 30 + i * 40 %}
+          <line class="grid-line" x1="60" y1="{{ y }}" x2="580" y2="{{ y }}" />
+          <text class="axis-label" x="50" y="{{ y + 3 }}" text-anchor="end">{{ ((max_y - (max_y - min_y) * i / 4)) | round | int }}</text>
+          {% endfor %}
+          {% for yr in years_all %}
+          {% set x = 60 + ((yr - min_x) / x_range * 520) %}
+          <text class="axis-label" x="{{ x|round(1) }}" y="225" text-anchor="middle">{{ yr }}</text>
+          {% endfor %}
+          {% if hist_vals %}
+          {% for i in range(hist_vals|length) %}
+          {% set yr = forecast.history[i].year %}
+          {% set val = forecast.history[i].enrolled %}
+          {% set x = 60 + ((yr - min_x) / x_range * 520) %}
+          {% set y = 30 + (190 - (val / max_y * 190)) %}
+          {% if i == 0 %}<polyline class="data-line" points="{% endif %}{{ x|round(1) }},{{ y|round(1) }} {% if i == hist_vals|length - 1 %}" />{% endif %}
+          <circle class="data-dot" cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="3" />
+          {% endfor %}
+          {% endif %}
+          {% if proj_vals %}
+          {% for i in range(proj_vals|length) %}
+          {% set yr = forecast.projections[i].year %}
+          {% set val = forecast.projections[i].projected_students %}
+          {% if val %}
+          {% set x = 60 + ((yr - min_x) / x_range * 520) %}
+          {% set y = 30 + (190 - (val / max_y * 190)) %}
+          {% if i == 0 and hist_vals %}{% set last_hist = forecast.history|last %}{% set x0 = 60 + ((last_hist.year - min_x) / x_range * 520) %}{% set y0 = 30 + (190 - (last_hist.enrolled / max_y * 190)) %}<polyline class="proj-line" points="{{ x0|round(1) }},{{ y0|round(1) }} {% endif %}
+          {{ x|round(1) }},{{ y|round(1) }} {% if i == proj_vals|length - 1 %}" />{% endif %}
+          <circle class="proj-dot" cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="3" />
+          {% endif %}
+          {% endfor %}
+          {% endif %}
+        </svg>
+      </div>
+    </div>
+    <div>
+      <h4>Year-by-year projection</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Year</th><th>Students</th><th>Teachers req</th><th>Classrooms req</th><th>Teacher gap</th><th>Classroom gap</th></tr></thead>
+          <tbody>
+          {% for p in forecast.projections %}
+          <tr>
+            <td>{{ p.year }}<br><small class="muted">projected</small></td>
+            <td>{{ "{:,.0f}".format(p.projected_students) if p.projected_students else '—' }}</td>
+            <td>{{ p.projected_teachers_required or '—' }}</td>
+            <td>{{ p.projected_classrooms_required or '—' }}</td>
+            <td>{% if p.capacity_gap_teachers and p.capacity_gap_teachers > 0 %}<strong style="color:var(--red)">+{{ p.capacity_gap_teachers }}</strong>{% elif p.capacity_gap_teachers is not none %}<span style="color:var(--green)">{{ p.capacity_gap_teachers }}</span>{% else %}—{% endif %}</td>
+            <td>{% if p.capacity_gap_classrooms and p.capacity_gap_classrooms > 0 %}<strong style="color:var(--red)">+{{ p.capacity_gap_classrooms }}</strong>{% elif p.capacity_gap_classrooms is not none %}<span style="color:var(--green)">{{ p.capacity_gap_classrooms }}</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:1rem">
+  <h3>All regions summary</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Region</th><th>Base year</th><th>Base students</th><th>Growth %</th><th>Data source</th><th>5-yr projected</th><th>Teacher gap</th><th>Classroom gap</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for fc in all_forecasts %}
+      <tr>
+        <td><a href="{{ url_for('demand_dashboard', region=fc.region) }}">{{ fc.region }}</a></td>
+        <td>{{ fc.base_year }}</td>
+        <td>{{ "{:,.0f}".format(fc.base_enrolled) }}</td>
+        <td>{{ fc.growth_rate if fc.growth_rate is not none else '—' }}%</td>
+        <td>{{ fc.data_source }}</td>
+        <td>{{ "{:,.0f}".format(fc.projections[-1].projected_students) if fc.projections and fc.projections[-1].projected_students else '—' }}</td>
+        <td>{{ fc.projections[-1].capacity_gap_teachers if fc.projections else '—' }}</td>
+        <td>{{ fc.projections[-1].capacity_gap_classrooms if fc.projections else '—' }}</td>
+        <td>{% if fc.incomplete %}<span class="badge badge-moderate">Incomplete</span>{% else %}<span class="badge badge-lower">Complete</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help-text">Regions marked <strong>Incomplete</strong> lack either enrolment history or demographic inputs. Their projections assume zero growth — clearly not real forecasts. Add data via <a href="{{ url_for('demand_data') }}">Demand Data</a>.</p>
+</div>
+{% endblock %}
