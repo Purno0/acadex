@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Subsidy Management — ACADEX{% endblock %}
+{% block page_title %}Educational Subsidy Management{% endblock %}
+{% block page_subtitle %}Module 3.7 — Track financial assistance to disadvantaged schools. Transparency and accountability.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="school_id">School</label>
+    <select id="school_id" name="school_id">
+      <option value="">All schools</option>
+      {% for s in schools %}<option value="{{ s.id }}" {{ 'selected' if school_id == s.id }}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="status">Approval status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="Proposed" {{ 'selected' if status == 'Proposed' }}>Proposed</option>
+      <option value="Approved" {{ 'selected' if status == 'Approved' }}>Approved</option>
+      <option value="Released" {{ 'selected' if status == 'Released' }}>Released</option>
+      <option value="Rejected" {{ 'selected' if status == 'Rejected' }}>Rejected</option>
+    </select>
+  </div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_subsidies') }}">Reset</a>
+</form>
+
+{% set total_amount = subsidies | selectattr('approval_status','in',['Approved','Released']) | map(attribute='amount') | sum %}
+{% set total_remaining = subsidies | selectattr('approval_status','in',['Approved','Released']) | map(attribute='remaining_need') | select('ne', none) | sum %}
+<div class="stat-grid">
+  <div class="card stat ok-stat"><span class="label">Total Allocated</span><span class="value">{{ "{:,.0f}".format(total_amount) }}</span><span class="hint">BDT across approved/released</span></div>
+  <div class="card stat warn-stat"><span class="label">Remaining Need</span><span class="value">{{ "{:,.0f}".format(total_remaining) }}</span><span class="hint">BDT still to be disbursed</span></div>
+  <div class="card stat"><span class="label">Total Records</span><span class="value">{{ subsidies|length }}</span><span class="hint">All subsidy programmes</span></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Subsidy records ({{ subsidies|length }})</h3>
+    <div class="table-wrap">
+      <table id="subsidies-table">
+        <thead><tr><th>School</th><th>Programme</th><th>Source</th><th>Amount</th><th>Purpose</th><th>Approval</th><th>Distribution</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for s in subsidies %}
+        <tr>
+          <td><a href="{{ url_for('equity_school_profile', school_id=s.school_id) }}">{{ s.school_name }}</a></td>
+          <td>{{ s.programme_name }}<br><small class="muted">{{ s.allocation_date }}</small></td>
+          <td>{{ s.funding_source }}</td>
+          <td>{{ "{:,.0f}".format(s.amount) }} {{ s.currency }}</td>
+          <td>{{ s.intended_purpose or '—' }}</td>
+          <td><span class="badge badge-{{ s.approval_status|lower }}">{{ s.approval_status }}</span></td>
+          <td><span class="badge badge-{{ s.distribution_status|lower|replace(' ','-') }}">{{ s.distribution_status }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('equity_subsidy_status', sid=s.id) }}" onsubmit="return confirmStatusChange(this)" style="display:flex;flex-direction:column;gap:0.3rem">
+              <select name="approval_status" style="padding:0.25rem;border:1px solid var(--border);border-radius:6px;font-size:0.8rem">
+                <option value="Proposed" {{ 'selected' if s.approval_status == 'Proposed' }}>Proposed</option>
+                <option value="Approved" {{ 'selected' if s.approval_status == 'Approved' }}>Approved</option>
+                <option value="Released" {{ 'selected' if s.approval_status == 'Released' }}>Released</option>
+                <option value="Rejected" {{ 'selected' if s.approval_status == 'Rejected' }}>Rejected</option>
+              </select>
+              <select name="distribution_status" style="padding:0.25rem;border:1px solid var(--border);border-radius:6px;font-size:0.8rem">
+                <option value="Pending" {{ 'selected' if s.distribution_status == 'Pending' }}>Pending</option>
+                <option value="Partial" {{ 'selected' if s.distribution_status == 'Partial' }}>Partial</option>
+                <option value="Disbursed" {{ 'selected' if s.distribution_status == 'Disbursed' }}>Disbursed</option>
+                <option value="Utilised" {{ 'selected' if s.distribution_status == 'Utilised' }}>Utilised</option>
+              </select>
+              <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">No subsidies recorded.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('subsidies-table','subsidies.csv')">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Record new subsidy</h3>
+    <p class="muted">ACADEX is not a payment gateway. This module records and tracks assistance for transparency — no funds are transferred automatically.</p>
+    <form method="post" action="{{ url_for('equity_subsidies_create') }}" class="form-grid">
+      <div class="form-row"><label>School</label>
+        <select name="school_id" required>
+          {% for s in schools %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-row"><label>Programme name</label><input name="programme_name" required /></div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Funding source</label>
+          <select name="funding_source">
+            {% for src in sources %}<option>{{ src }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-row"><label>Amount (BDT)</label><input type="number" step="0.01" name="amount" required /></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Allocation date</label><input type="date" name="allocation_date" /></div>
+        <div class="form-row"><label>Intended purpose</label>
+          <select name="intended_purpose">
+            {% for p in purposes %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Approval status</label>
+          <select name="approval_status"><option>Proposed</option><option>Approved</option><option>Released</option><option>Rejected</option></select>
+        </div>
+        <div class="form-row"><label>Distribution status</label>
+          <select name="distribution_status"><option>Pending</option><option>Partial</option><option>Disbursed</option><option>Utilised</option></select>
+        </div>
+      </div>
+      <div class="form-row"><label>Progress note</label><textarea name="progress_note"></textarea></div>
+      <button class="btn" type="submit">Create subsidy record</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

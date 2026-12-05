@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Educational Equity Dashboard — ACADEX{% endblock %}
+{% block page_title %}Educational Equity Dashboard{% endblock %}
+{% block page_subtitle %}Module 3.1 — Overall equity situation across registered schools. All figures from live database records.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">
+  <strong>Sample data:</strong> The schools and resource figures below are fictional sample data seeded for demonstration. Use the admin UI or CSV import to load real institutional data.
+</div>
+
+<div class="stat-grid">
+  <div class="card stat"><span class="label">Schools Monitored</span><span class="value">{{ stats.total_schools }}</span><span class="hint">Active institutions</span></div>
+  <div class="card stat"><span class="label">Students Represented</span><span class="value">{{ "{:,.0f}".format(stats.total_students) }}</span><span class="hint">Across all schools</span></div>
+  <div class="card stat alert-stat"><span class="label">Underserved Schools</span><span class="value">{{ stats.underserved }}</span><span class="hint">Critical or High priority</span></div>
+  <div class="card stat warn-stat"><span class="label">Need Additional Resources</span><span class="value">{{ stats.needs_resources }}</span><span class="hint">With open shortages</span></div>
+  <div class="card stat alert-stat"><span class="label">Teacher Shortages</span><span class="value">{{ stats.teacher_shortages }}</span><span class="hint">Schools affected</span></div>
+  <div class="card stat alert-stat"><span class="label">Classroom Shortages</span><span class="value">{{ stats.classroom_shortages }}</span><span class="hint">Schools over capacity</span></div>
+  <div class="card stat warn-stat"><span class="label">Limited Digital Access</span><span class="value">{{ stats.limited_digital }}</span><span class="hint">No internet or devices</span></div>
+  <div class="card stat ok-stat"><span class="label">Receiving Subsidies</span><span class="value">{{ stats.subsidised_schools }}</span><span class="hint">{{ "{:,.0f}".format(stats.total_subsidy_amount) }} BTD</span></div>
+  <div class="card stat alert-stat"><span class="label">Still Need Assistance</span><span class="value">{{ stats.still_needs_assistance }}</span><span class="hint">Open shortages unresolved</span></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Regional educational inequality</h3>
+    <p class="muted">Schools, students and priority breakdown by region.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Region</th><th>Schools</th><th>Students</th><th>Teachers</th><th>Critical</th><th>High</th></tr></thead>
+        <tbody>
+        {% for r in stats.by_region %}
+          <tr>
+            <td><a href="{{ url_for('equity_schools', region=r.region) }}">{{ r.region }}</a></td>
+            <td>{{ r.school_count }}</td>
+            <td>{{ "{:,.0f}".format(r.students) }}</td>
+            <td>{{ "{:,.0f}".format(r.teachers) }}</td>
+            <td>{{ r.critical or 0 }}</td>
+            <td>{{ r.high or 0 }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty">No regional data.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Resource shortages by type</h3>
+    <p class="muted">Open shortages across all schools. Critical count shown in brackets.</p>
+    <div class="bar-chart">
+      {% set max_n = (stats.shortages_by_type | map(attribute='n') | max) or 1 %}
+      {% for s in stats.shortages_by_type %}
+      <div class="bar-row">
+        <span class="bar-label">{{ s.shortage_type }}</span>
+        <div class="bar-track"><div class="bar-fill {{ 'red' if s.critical else 'amber' }}" style="width: {{ (s.n / max_n * 100) | round }}%"></div></div>
+        <span class="bar-value">{{ s.n }} ({{ s.critical or 0 }})</span>
+      </div>
+      {% else %}
+      <div class="empty">No shortages detected.</div>
+      {% endfor %}
+    </div>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('equity_shortages') }}">View all shortages</a>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_map') }}">Open equity map</a>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h3>School accessibility &amp; priority comparison</h3>
+  <p class="muted">Higher score = greater need for support. Click a school to open its equity profile.</p>
+  <div class="table-wrap">
+    <table id="ranking-table">
+      <thead><tr><th>School</th><th>District</th><th>Region</th><th>Type</th><th>Students</th><th>Teachers</th><th>Priority Score</th><th>Category</th><th></th></tr></thead>
+      <tbody>
+      {% for s in ranking %}
+        <tr>
+          <td><a href="{{ url_for('equity_school_profile', school_id=s.id) }}"><strong>{{ s.name }}</strong></a></td>
+          <td>{{ s.district }}</td>
+          <td>{{ s.region }}</td>
+          <td>{{ s.school_type }}</td>
+          <td>{{ s.total_students or '—' }}</td>
+          <td>{{ s.total_teachers or '—' }}</td>
+          <td>
+            {% if s.priority_score is not none %}
+              <strong>{{ s.priority_score }}</strong>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>
+            {% elif s.category == 'High' %}<span class="badge badge-high">High</span>
+            {% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>
+            {% elif s.category == 'Lower' %}<span class="badge badge-lower">Lower</span>
+            {% else %}<span class="badge badge-info">Unscored</span>{% endif %}
+          </td>
+          <td><a class="btn btn-sm btn-secondary" href="{{ url_for('equity_school_profile', school_id=s.id) }}">Profile</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">No schools registered.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="action-row">
+    <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('ranking-table','equity_ranking.csv')">Export CSV</button>
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_reports', type='equity') }}">Generate report</a>
+  </div>
+</div>
+{% endblock %}

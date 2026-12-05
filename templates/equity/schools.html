@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}School Directory — ACADEX{% endblock %}
+{% block page_title %}School Directory{% endblock %}
+{% block page_subtitle %}Module 3.2 — Browse registered schools and their equity status.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="region">Region</label>
+    <select id="region" name="region">
+      <option value="">All regions</option>
+      {% set regions = schools | map(attribute='region') | unique | list %}
+      {% for r in regions %}<option value="{{ r }}" {{ 'selected' if region == r }}>{{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="school_type">Type</label>
+    <select id="school_type" name="school_type">
+      <option value="">All types</option>
+      {% set types = schools | map(attribute='school_type') | unique | list %}
+      {% for t in types %}<option value="{{ t }}" {{ 'selected' if school_type == t }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-sm" type="submit">Apply</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_schools') }}">Reset</a>
+</form>
+
+<div class="card" style="margin-bottom:1rem">
+  <h3>Import schools from CSV</h3>
+  <p class="muted">CSV columns: name, school_type, district, region, latitude, longitude, address, total_students, total_teachers, qualified_teachers, total_classrooms, classroom_capacity, textbooks_available, digital_devices, has_internet, has_electricity, has_disability_access, has_multilingual_resources, learning_material_score, infrastructure_score, avg_tuition_fee, financial_aid_pct, financial_barrier_flag, notes.</p>
+  <form method="post" action="{{ url_for('equity_schools_import') }}" enctype="multipart/form-data" class="form-grid">
+    <div class="form-row"><label for="csv_file">CSV file</label><input id="csv_file" name="csv_file" type="file" accept=".csv" required /></div>
+    <button class="btn btn-sm" type="submit">Import</button>
+  </form>
+</div>
+
+<div class="school-card-grid">
+  {% for s in schools %}
+  <a class="school-card {% if s.category == 'Critical' %}critical{% elif s.category == 'High' %}high{% elif s.category == 'Moderate' %}moderate{% elif s.category == 'Lower' %}lower{% endif %}" href="{{ url_for('equity_school_profile', school_id=s.id) }}">
+    <h4>{{ s.name }}</h4>
+    <div class="meta">{{ s.district }} · {{ s.region }} · {{ s.school_type }}</div>
+    <div class="meta">{{ s.total_students or 0 }} students · {{ s.total_teachers or 0 }} teachers · {{ s.total_classrooms or 0 }} classrooms</div>
+    <div style="margin-top:0.5rem">
+      {% if s.priority_score is not none %}
+        <strong style="font-size:1.3rem;color:var(--ink)">{{ s.priority_score }}</strong>
+        {% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>
+        {% elif s.category == 'High' %}<span class="badge badge-high">High</span>
+        {% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>
+        {% elif s.category == 'Lower' %}<span class="badge badge-lower">Lower</span>{% endif %}
+      {% else %}
+        <span class="badge badge-info">Unscored</span>
+      {% endif %}
+    </div>
+  </a>
+  {% else %}
+  <div class="empty">No schools match the current filters.</div>
+  {% endfor %}
+</div>
+{% endblock %}

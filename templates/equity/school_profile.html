@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}{{ school.name }} — Equity Profile{% endblock %}
+{% block page_title %}{{ school.name }}{% endblock %}
+{% block page_subtitle %}{{ school.district }} · {{ school.region }} · {{ school.school_type }}{% endblock %}
+
+{% block content %}
+{% if school.notes == 'Sample data' or 'Sample' in (school.notes or '') %}
+<div class="sample-banner"><strong>Sample data:</strong> This school's figures are fictional sample data for demonstration.</div>
+{% endif %}
+
+<div class="grid grid-2" style="margin-bottom:1rem">
+  <div class="card score-gauge">
+    {% if score %}
+    <span class="label">Equity Priority Score</span>
+    <span class="score-num" style="color: {% if score.category == 'Critical' %}var(--red){% elif score.category == 'High' %}var(--coral){% elif score.category == 'Moderate' %}var(--amber){% else %}var(--green){% endif %}">{{ score.priority_score }}</span>
+    <span class="score-label">{{ score.category }} priority</span>
+    {% if score.missing_data %}
+    <p class="help-text" style="color:var(--amber);margin-top:0.5rem">⚠ Missing data: {{ score.missing_data }}</p>
+    {% endif %}
+    {% else %}
+    <span class="label">Equity Priority Score</span>
+    <span class="score-num">—</span>
+    <span class="score-label">Not yet computed</span>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h3>Equity assessment summary</h3>
+    {% if score %}
+    <p>The school's priority score is driven by the factors below. A higher score indicates greater need for educational support — not lower quality. Resource constraints often reflect external circumstances, not school performance.</p>
+    <div class="factor-list">
+      {% for f in score.factors %}
+      <div class="factor-item">
+        <span class="f-label">{{ f.label }}</span>
+        <span class="f-contr">+{{ f.contribution }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No score computed. Resource data may be incomplete.</p>
+    {% endif %}
+    <div class="action-row">
+      <form method="post" action="{{ url_for('equity_recommendations_generate', school_id=school.id) }}">
+        <button class="btn btn-sm" type="submit">Generate recommendations</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',0)" class="active">General</button>
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',1)">Financial</button>
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',2)">Resources</button>
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',3)">Accessibility</button>
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',4)">Shortages &amp; Subsidies</button>
+  <button type="button" data-tab-group="profile" onclick="showTab('profile',5)">Edit Inventory</button>
+</div>
+
+<div data-tab-panel="profile" class="tab-panel active">
+  <div class="profile-grid">
+    <div class="card">
+      <h3>General information</h3>
+      <div class="resource-grid">
+        <div class="resource-tile"><span class="rt-label">Location</span><span class="rt-value">{{ school.district }}, {{ school.region }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Type</span><span class="rt-value">{{ school.school_type }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Established</span><span class="rt-value">{{ school.year_established or '—' }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Students</span><span class="rt-value">{{ school.total_students or '—' }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Teachers</span><span class="rt-value">{{ school.total_teachers or '—' }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Classrooms</span><span class="rt-value">{{ school.total_classrooms or '—' }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Capacity</span><span class="rt-value">{{ school.classroom_capacity or '—' }}</span></div>
+        <div class="resource-tile"><span class="rt-label">Contact</span><span class="rt-value" style="font-size:0.85rem">{{ school.contact_email or school.contact_phone or '—' }}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Enrolment trend</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Year</th><th>Enrolled</th><th>Dropouts</th><th>Promoted</th></tr></thead>
+          <tbody>
+          {% for h in history %}
+            <tr><td>{{ h.year }}</td><td>{{ h.enrolled or '—' }}</td><td>{{ h.dropouts or 0 }}</td><td>{{ h.promoted or '—' }}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="empty">No enrolment history.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div data-tab-panel="profile" class="tab-panel">
+  <div class="card">
+    <h3>Financial accessibility</h3>
+    <div class="resource-grid">
+      <div class="resource-tile {% if school.avg_tuition_fee and school.avg_tuition_fee > 10000 %}bad{% elif school.avg_tuition_fee and school.avg_tuition_fee > 0 %}warn{% else %}ok{% endif %}">
+        <span class="rt-label">Avg tuition / year</span><span class="rt-value">{{ "{:,.0f}".format(school.avg_tuition_fee) if school.avg_tuition_fee else 'Free' }} {{ 'BDT' if school.avg_tuition_fee else '' }}</span>
+      </div>
+      <div class="resource-tile {% if school.financial_aid_pct and school.financial_aid_pct >= 50 %}ok{% elif school.financial_aid_pct and school.financial_aid_pct >= 20 %}warn{% else %}unknown{% endif %}">
+        <span class="rt-label">Students with aid</span><span class="rt-value">{{ school.financial_aid_pct if school.financial_aid_pct is not none else '—' }}{{ '%' if school.financial_aid_pct is not none else '' }}</span>
+      </div>
+      <div class="resource-tile {% if school.financial_barrier_flag %}bad{% else %}ok{% endif %}">
+        <span class="rt-label">Barrier reported</span><span class="rt-value">{{ 'Yes' if school.financial_barrier_flag else 'No' }}</span>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:0.8rem">Financial barriers reflect external cost pressure, not school quality. Schools flagged here may need subsidised access or student aid programmes.</p>
+  </div>
+</div>
+
+<div data-tab-panel="profile" class="tab-panel">
+  <div class="card">
+    <h3>Educational resources</h3>
+    <div class="resource-grid">
+      {% set ratio = (school.total_students / school.total_teachers)|round(1) if school.total_students and school.total_teachers else None %}
+      <div class="resource-tile {% if ratio and ratio >= 60 %}bad{% elif ratio and ratio >= 40 %}warn{% elif ratio %}ok{% else %}unknown{% endif %}">
+        <span class="rt-label">Student:teacher</span><span class="rt-value">{{ ratio if ratio else '—' }}:1</span>
+      </div>
+      {% set util = (school.total_students / school.classroom_capacity * 100)|round(1) if school.total_students and school.classroom_capacity else None %}
+      <div class="resource-tile {% if util and util >= 110 %}bad{% elif util and util >= 95 %}warn{% elif util %}ok{% else %}unknown{% endif %}">
+        <span class="rt-label">Classroom utilisation</span><span class="rt-value">{{ util if util else '—' }}{{ '%' if util else '' }}</span>
+      </div>
+      <div class="resource-tile {% if school.textbooks_available and school.textbooks_available >= 80 %}ok{% elif school.textbooks_available and school.textbooks_available >= 50 %}warn{% else %}bad{% endif %}">
+        <span class="rt-label">Textbook coverage</span><span class="rt-value">{{ school.textbooks_available if school.textbooks_available is not none else '—' }}{{ '%' if school.textbooks_available is not none else '' }}</span>
+      </div>
+      <div class="resource-tile {% if school.digital_devices and school.digital_devices > 10 %}ok{% elif school.digital_devices and school.digital_devices > 0 %}warn{% else %}bad{% endif %}">
+        <span class="rt-label">Digital devices</span><span class="rt-value">{{ school.digital_devices if school.digital_devices is not none else '—' }}</span>
+      </div>
+      <div class="resource-tile {% if school.has_internet %}ok{% else %}bad{% endif %}">
+        <span class="rt-label">Internet</span><span class="rt-value">{{ 'Yes' if school.has_internet else 'No' }}</span>
+      </div>
+      <div class="resource-tile {% if school.has_electricity %}ok{% else %}bad{% endif %}">
+        <span class="rt-label">Electricity</span><span class="rt-value">{{ 'Yes' if school.has_electricity else 'No' }}</span>
+      </div>
+      <div class="resource-tile {% if school.learning_material_score and school.learning_material_score >= 70 %}ok{% elif school.learning_material_score and school.learning_material_score >= 50 %}warn{% else %}bad{% endif %}">
+        <span class="rt-label">Material score</span><span class="rt-value">{{ school.learning_material_score if school.learning_material_score is not none else '—' }}/100</span>
+      </div>
+      <div class="resource-tile {% if school.infrastructure_score and school.infrastructure_score >= 70 %}ok{% elif school.infrastructure_score and school.infrastructure_score >= 50 %}warn{% else %}bad{% endif %}">
+        <span class="rt-label">Infrastructure</span><span class="rt-value">{{ school.infrastructure_score if school.infrastructure_score is not none else '—' }}/100</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div data-tab-panel="profile" class="tab-panel">
+  <div class="profile-grid">
+    <div class="card">
+      <h3>Educational accessibility</h3>
+      <div class="resource-grid">
+        <div class="resource-tile {% if school.has_disability_access %}ok{% else %}warn{% endif %}"><span class="rt-label">Disability access</span><span class="rt-value">{{ 'Yes' if school.has_disability_access else 'No' }}</span></div>
+        <div class="resource-tile {% if school.has_multilingual_resources %}ok{% else %}warn{% endif %}"><span class="rt-label">Multilingual resources</span><span class="rt-value">{{ 'Yes' if school.has_multilingual_resources else 'No' }}</span></div>
+      </div>
+      <p class="muted" style="margin-top:0.8rem">Accessibility flags identify students who may be excluded from learning — not school failings. Schools without disability access or multilingual support serve communities that need additional resourcing.</p>
+    </div>
+    <div class="card">
+      <h3>Historical snapshots</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Recorded</th><th>Students</th><th>Teachers</th><th>Classrooms</th><th>Source</th></tr></thead>
+          <tbody>
+          {% for h in eq_history %}
+            <tr><td>{{ h.recorded_at }}</td><td>{{ h.total_students or '—' }}</td><td>{{ h.total_teachers or '—' }}</td><td>{{ h.total_classrooms or '—' }}</td><td>{{ h.source or '—' }}</td></tr>
+          {% else %}
+            <tr><td colspan="5" class="empty">No historical snapshots.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div data-tab-panel="profile" class="tab-panel">
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Detected resource shortages ({{ shortages|length }})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Severity</th><th>Gap</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for s in shortages %}
+            <tr>
+              <td>{{ s.shortage_type }}</td>
+              <td>{% if s.severity == 'Critical' %}<span class="badge badge-critical">Critical</span>{% elif s.severity == 'High' %}<span class="badge badge-high">High</span>{% else %}<span class="badge badge-moderate">{{ s.severity }}</span>{% endif %}</td>
+              <td>{{ s.gap or '—' }}</td>
+              <td><span class="badge badge-info">{{ s.status }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty">No shortages detected for this school.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Subsidies &amp; allocations</h3>
+      <h4 style="font-size:0.85rem;margin:0.5rem 0">Subsidies</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Programme</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for s in subsidies %}
+            <tr><td>{{ s.programme_name }}</td><td>{{ "{:,.0f}".format(s.amount) }} {{ s.currency }}</td><td><span class="badge badge-info">{{ s.approval_status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="3" class="empty">No subsidies recorded.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <h4 style="font-size:0.85rem;margin:0.8rem 0 0.3rem">Allocations</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Resource</th><th>Req / Alloc</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for a in allocations %}
+            <tr><td>{{ a.resource_type }}</td><td>{{ a.quantity_required }} / {{ a.quantity_allocated }}</td><td><span class="badge badge-info">{{ a.status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="3" class="empty">No allocations.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% if recommendations %}
+  <div class="card" style="margin-top:1rem">
+    <h3>Recommendations</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>Description</th><th>Priority</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in recommendations %}
+          <tr><td>{{ r.recommendation_type }}</td><td>{{ r.description }}</td><td>{{ r.priority }}</td><td><span class="badge badge-info">{{ r.status }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div data-tab-panel="profile" class="tab-panel">
+  <div class="card">
+    <h3>Update resource inventory</h3>
+    <p class="muted">A snapshot of the current values will be saved to history before the update is applied.</p>
+    <form method="post" action="{{ url_for('equity_school_update', school_id=school.id) }}" class="form-grid">
+      <div class="grid grid-2">
+        <div class="form-row"><label>Total students</label><input type="number" name="total_students" value="{{ school.total_students or '' }}" /></div>
+        <div class="form-row"><label>Total teachers</label><input type="number" name="total_teachers" value="{{ school.total_teachers or '' }}" /></div>
+        <div class="form-row"><label>Qualified teachers</label><input type="number" name="qualified_teachers" value="{{ school.qualified_teachers or '' }}" /></div>
+        <div class="form-row"><label>Total classrooms</label><input type="number" name="total_classrooms" value="{{ school.total_classrooms or '' }}" /></div>
+        <div class="form-row"><label>Classroom capacity</label><input type="number" name="classroom_capacity" value="{{ school.classroom_capacity or '' }}" /></div>
+        <div class="form-row"><label>Textbook coverage %</label><input type="number" name="textbooks_available" value="{{ school.textbooks_available or '' }}" /></div>
+        <div class="form-row"><label>Digital devices</label><input type="number" name="digital_devices" value="{{ school.digital_devices or '' }}" /></div>
+        <div class="form-row"><label>Learning material score (0-100)</label><input type="number" name="learning_material_score" value="{{ school.learning_material_score or '' }}" /></div>
+        <div class="form-row"><label>Infrastructure score (0-100)</label><input type="number" name="infrastructure_score" value="{{ school.infrastructure_score or '' }}" /></div>
+        <div class="form-row"><label>Avg tuition fee (BDT)</label><input type="number" step="0.01" name="avg_tuition_fee" value="{{ school.avg_tuition_fee or '' }}" /></div>
+        <div class="form-row"><label>Financial aid %</label><input type="number" step="0.01" name="financial_aid_pct" value="{{ school.financial_aid_pct or '' }}" /></div>
+        <div class="form-row"><label>Max students (capacity)</label><input type="number" name="max_students" value="{{ capacity.max_students if capacity else '' }}" /></div>
+        <div class="form-row"><label>Max classrooms</label><input type="number" name="max_classrooms" value="{{ capacity.max_classrooms if capacity else '' }}" /></div>
+        <div class="form-row"><label>Max teachers</label><input type="number" name="max_teachers" value="{{ capacity.max_teachers if capacity else '' }}" /></div>
+      </div>
+      <div class="grid grid-4" style="margin:0.5rem 0">
+        <label><input type="checkbox" name="has_internet" {{ 'checked' if school.has_internet }} /> Internet</label>
+        <label><input type="checkbox" name="has_electricity" {{ 'checked' if school.has_electricity }} /> Electricity</label>
+        <label><input type="checkbox" name="has_disability_access" {{ 'checked' if school.has_disability_access }} /> Disability access</label>
+        <label><input type="checkbox" name="has_multilingual_resources" {{ 'checked' if school.has_multilingual_resources }} /> Multilingual resources</label>
+        <label><input type="checkbox" name="financial_barrier_flag" {{ 'checked' if school.financial_barrier_flag }} /> Financial barrier reported</label>
+      </div>
+      <button class="btn" type="submit">Save &amp; snapshot</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Resource Recommendations — ACADEX{% endblock %}
+{% block page_title %}Resource Allocation Recommendations{% endblock %}
+{% block page_subtitle %}Module 3.6 — Verified, actionable recommendations from detected shortages. Human review required.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="school_id">School</label>
+    <select id="school_id" name="school_id">
+      <option value="">All schools</option>
+      {% for s in schools %}<option value="{{ s.id }}" {{ 'selected' if school_id == s.id }}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="Proposed" {{ 'selected' if status == 'Proposed' }}>Proposed</option>
+      <option value="Approved" {{ 'selected' if status == 'Approved' }}>Approved</option>
+      <option value="Rejected" {{ 'selected' if status == 'Rejected' }}>Rejected</option>
+      <option value="Implemented" {{ 'selected' if status == 'Implemented' }}>Implemented</option>
+    </select>
+  </div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_recommendations') }}">Reset</a>
+</form>
+
+<div class="card">
+  <h3>Recommendations ({{ recs|length }})</h3>
+  <p class="muted">Recommendations are machine-suggested from verified shortage data. Approving or rejecting them is logged in the audit trail. ACADEX does not auto-allocate funds or make binding decisions.</p>
+  <div class="table-wrap">
+    <table id="recs-table">
+      <thead><tr><th>School</th><th>Region</th><th>Type</th><th>Description</th><th>Qty</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for r in recs %}
+      <tr>
+        <td><a href="{{ url_for('equity_school_profile', school_id=r.school_id) }}">{{ r.school_name }}</a></td>
+        <td>{{ r.region }}</td>
+        <td>{{ r.recommendation_type }}</td>
+        <td>{{ r.description }}<br><small class="muted">{{ r.justification }}</small></td>
+        <td>{{ r.suggested_quantity or '—' }}</td>
+        <td>{% if r.priority == 'Critical' %}<span class="badge badge-critical">Critical</span>{% elif r.priority == 'High' %}<span class="badge badge-high">High</span>{% else %}<span class="badge badge-moderate">{{ r.priority }}</span>{% endif %}</td>
+        <td><span class="badge badge-{{ r.status|lower|replace(' ','-') }}">{{ r.status }}</span></td>
+        <td>
+          <form method="post" action="{{ url_for('equity_recommendation_status', rid=r.id) }}" onsubmit="return confirmStatusChange(this)" style="display:inline-flex;gap:0.3rem">
+            <select name="status" style="padding:0.3rem 0.5rem;border:1px solid var(--border);border-radius:8px">
+              <option value="Proposed" {{ 'selected' if r.status == 'Proposed' }}>Proposed</option>
+              <option value="Approved" {{ 'selected' if r.status == 'Approved' }}>Approved</option>
+              <option value="Rejected" {{ 'selected' if r.status == 'Rejected' }}>Rejected</option>
+              <option value="Implemented" {{ 'selected' if r.status == 'Implemented' }}>Implemented</option>
+            </select>
+            <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty">No recommendations yet. Generate them from a school profile.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="action-row">
+    <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('recs-table','recommendations.csv')">Export CSV</button>
+  </div>
+</div>
+{% endblock %}

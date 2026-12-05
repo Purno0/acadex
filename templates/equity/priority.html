@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Equity Priority Index — ACADEX{% endblock %}
+{% block page_title %}Equity Priority Index{% endblock %}
+{% block page_subtitle %}Module 3.5 — Transparent, configurable scoring to prioritise schools needing support. Higher score = greater need.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">
+  <strong>Safeguards:</strong> Scores are decision-support, not automated verdicts. Each score is explainable and missing data is flagged. Poverty or low academic performance is never treated as evidence of poor school quality. Human review is required before major funding decisions.
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Priority ranking</h3>
+    <div class="table-wrap">
+      <table id="priority-table">
+        <thead><tr><th>School</th><th>Region</th><th>Score</th><th>Category</th><th>Missing data</th></tr></thead>
+        <tbody>
+        {% for s in ranking %}
+        <tr>
+          <td><a href="{{ url_for('equity_school_profile', school_id=s.id) }}">{{ s.name }}</a></td>
+          <td>{{ s.region }}</td>
+          <td><strong style="font-size:1.1rem;color:{% if s.category == 'Critical' %}var(--red){% elif s.category == 'High' %}var(--coral){% elif s.category == 'Moderate' %}var(--amber){% else %}var(--green){% endif %}">{{ s.priority_score if s.priority_score is not none else '—' }}</strong></td>
+          <td>
+            {% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>
+            {% elif s.category == 'High' %}<span class="badge badge-high">High</span>
+            {% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>
+            {% elif s.category == 'Lower' %}<span class="badge badge-lower">Lower</span>
+            {% else %}<span class="badge badge-info">Unscored</span>{% endif %}
+          </td>
+          <td>{% if s.missing_data %}<span class="muted" title="{{ s.missing_data }}">{{ s.missing_data[:30] }}…</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">No schools scored.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('priority-table','priority_schools.csv')">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Scoring weights <span class="badge badge-info">{{ weight_sets[0].name if weight_sets else 'Default' }}</span></h3>
+    <p class="muted">Current active weight set. Weights are normalised at compute time so they need not sum to exactly 1.0.</p>
+    {% if weight_sets %}
+    {% set w = weight_sets[0] %}
+    <div class="bar-chart">
+      <div class="bar-row"><span class="bar-label">Teacher ratio</span><div class="bar-track"><div class="bar-fill" style="width:{{ (w.w_teacher_ratio * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_teacher_ratio * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Classroom</span><div class="bar-track"><div class="bar-fill" style="width:{{ (w.w_classroom * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_classroom * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Financial</span><div class="bar-track"><div class="bar-fill" style="width:{{ (w.w_financial * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_financial * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Materials</span><div class="bar-track"><div class="bar-fill amber" style="width:{{ (w.w_materials * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_materials * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Digital</span><div class="bar-track"><div class="bar-fill amber" style="width:{{ (w.w_digital * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_digital * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Infrastructure</span><div class="bar-track"><div class="bar-fill amber" style="width:{{ (w.w_infrastructure * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_infrastructure * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Retention</span><div class="bar-track"><div class="bar-fill green" style="width:{{ (w.w_retention * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_retention * 100)|round(0)|int }}%</span></div>
+      <div class="bar-row"><span class="bar-label">Future demand</span><div class="bar-track"><div class="bar-fill blue" style="width:{{ (w.w_future_demand * 200)|round }}%"></div></div><span class="bar-value">{{ (w.w_future_demand * 100)|round(0)|int }}%</span></div>
+    </div>
+    <p class="help-text">Sum: {{ ((w.w_teacher_ratio + w.w_classroom + w.w_financial + w.w_materials + w.w_digital + w.w_infrastructure + w.w_retention + w.w_future_demand) * 100)|round(1) }}% (normalised at compute time)</p>
+    {% endif %}
+
+    {% if current_role == 'admin' %}
+    <details style="margin-top:1rem">
+      <summary style="cursor:pointer;font-weight:700;color:var(--peach-dark)">Configure new weights (admin only)</summary>
+      <form method="post" action="{{ url_for('equity_priority_weights') }}" class="form-grid" style="margin-top:0.8rem">
+        <div class="form-row"><label>Name</label><input name="name" placeholder="e.g. Rural-emphasis" required /></div>
+        <div class="grid grid-2">
+          <div class="form-row"><label>Teacher ratio (0-1)</label><input type="number" step="0.01" name="w_teacher_ratio" value="0.20" /></div>
+          <div class="form-row"><label>Classroom (0-1)</label><input type="number" step="0.01" name="w_classroom" value="0.15" /></div>
+          <div class="form-row"><label>Financial (0-1)</label><input type="number" step="0.01" name="w_financial" value="0.15" /></div>
+          <div class="form-row"><label>Materials (0-1)</label><input type="number" step="0.01" name="w_materials" value="0.10" /></div>
+          <div class="form-row"><label>Digital (0-1)</label><input type="number" step="0.01" name="w_digital" value="0.10" /></div>
+          <div class="form-row"><label>Infrastructure (0-1)</label><input type="number" step="0.01" name="w_infrastructure" value="0.10" /></div>
+          <div class="form-row"><label>Retention (0-1)</label><input type="number" step="0.01" name="w_retention" value="0.10" /></div>
+          <div class="form-row"><label>Future demand (0-1)</label><input type="number" step="0.01" name="w_future_demand" value="0.10" /></div>
+        </div>
+        <p class="help-text">Saving activates the new weight set immediately and deactivates the previous one. All scores are recomputed using the new weights on the next page load.</p>
+        <button class="btn btn-sm" type="submit">Save &amp; activate</button>
+      </form>
+    </details>
+    {% else %}
+    <p class="muted" style="margin-top:0.8rem">Only admins can reconfigure weights.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h3>How the score is computed</h3>
+  <p>The Equity Priority Score blends eight factors, each scaled 0-1 by severity and multiplied by its weight. The weighted sum is normalised to 0-100.</p>
+  <ul class="list-plain">
+    <li><strong>Teacher ratio</strong> — students per teacher vs threshold (Critical ≥ 60:1).</li>
+    <li><strong>Classroom</strong> — enrolment vs designed capacity (Critical ≥ 110%).</li>
+    <li><strong>Financial</strong> — tuition fee barrier, aid coverage, reported barriers.</li>
+    <li><strong>Materials</strong> — subjective material availability score.</li>
+    <li><strong>Digital</strong> — device count + internet connectivity.</li>
+    <li><strong>Infrastructure</strong> — building score, electricity, disability access.</li>
+    <li><strong>Retention</strong> — recent dropout rate from enrolment history.</li>
+    <li><strong>Future demand</strong> — projected enrolment vs current capacity (from System 2).</li>
+  </ul>
+  <p class="muted">Categories: Critical ≥ 70 · High ≥ 50 · Moderate ≥ 30 · Lower &lt; 30. Missing data is reported per-school — scores remain approximate, not definitive.</p>
+</div>
+{% endblock %}

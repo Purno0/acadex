@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Disparity Analysis — ACADEX{% endblock %}
+{% block page_title %}Educational Disparity Analysis{% endblock %}
+{% block page_subtitle %}Module 3.3 — Compare schools to identify unequal circumstances, not to rank quality.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="region">Filter region</label>
+    <select id="region" name="region" onchange="this.form.submit()">
+      <option value="">All regions</option>
+      {% for s in schools_all %}<option value="{{ s.region }}" {{ 'selected' if region == s.region }}>{{ s.region }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <span class="muted" style="align-self:center"><span id="compare-count">{{ school_ids|length }}</span> school(s) selected for comparison</span>
+  <input type="hidden" id="compare-ids" name="ids" value="{{ school_ids|join(',') }}" />
+  <button class="btn btn-sm" type="submit">Compare selected</button>
+</form>
+
+<div class="card" style="margin-bottom:1rem">
+  <h3>Select schools to compare</h3>
+  <p class="muted">Pick two or more. The comparison highlights the school with the worst reading on each indicator (red) and the best (green). This identifies unequal circumstances — not school quality.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>School</th><th>Region</th><th>Type</th><th>Students</th><th>Score</th></tr></thead>
+      <tbody>
+      {% for s in schools_all %}
+      <tr>
+        <td><input type="checkbox" data-compare-cb="{{ s.id }}" onclick="toggleSchoolCompare({{ s.id }})" {{ 'checked' if s.id in school_ids }} /></td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.region }}</td>
+        <td>{{ s.school_type }}</td>
+        <td>{{ s.total_students or '—' }}</td>
+        <td>{{ s.priority_score if s.priority_score is not none else '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">No schools registered.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if comparison and comparison.schools|length >= 2 %}
+<div class="card">
+  <h3>Comparison across equity indicators</h3>
+  <div class="table-wrap">
+    <table class="cmp-table">
+      <thead>
+        <tr><th>Indicator</th>{% for s in comparison.schools %}<th>{{ s.name }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for label, key, direction in comparison.indicators %}
+      <tr>
+        <td><strong>{{ label }}</strong><br><small class="muted">{{ 'lower is better' if direction == 'lower_better' else 'higher is better' }}</small></td>
+        {% set values = comparison.schools | map(attribute=key) | list %}
+        {% set valid = values | reject('none') | list %}
+        {% set worst_val = valid | max if direction == 'lower_better' else valid | min %}
+        {% set best_val = valid | min if direction == 'lower_better' else valid | max %}
+        {% for v in values %}
+          <td class="{% if v == worst_val and values | reject('none') | list | length > 1 %}worst{% elif v == best_val and values | reject('none') | list | length > 1 %}best{% endif %}">
+            {% if v is not none %}{{ v }}{% else %}<span class="muted">—</span>{% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h3>Most disadvantaged on each indicator</h3>
+  <p class="muted">For each indicator, the school facing the greatest disadvantage is shown. Note this reflects resource circumstances — schools operating under difficult conditions are not 'bad schools'.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Indicator</th><th>School facing greatest disadvantage</th></tr></thead>
+      <tbody>
+      {% for label, school_name in comparison.disadvantaged.items() %}
+        <tr><td>{{ label }}</td><td>{% if school_name %}<strong>{{ school_name }}</strong>{% else %}<span class="muted">Insufficient data</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="action-row">
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_reports', type='disparity', generate=1) }}">Generate disparity report</a>
+  </div>
+</div>
+{% elif comparison %}
+<div class="sample-banner">Select at least two schools to compare.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Allocation Tracker — ACADEX{% endblock %}
+{% block page_title %}Resource Allocation Tracker{% endblock %}
+{% block page_subtitle %}Module 3.8 — Track whether identified shortages are actually being addressed. Distinguish promised from delivered.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="school_id">School</label>
+    <select id="school_id" name="school_id">
+      <option value="">All schools</option>
+      {% for s in schools %}<option value="{{ s.id }}" {{ 'selected' if school_id == s.id }}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_allocations') }}">Reset</a>
+</form>
+
+{% set total_req = allocations | map(attribute='quantity_required') | sum %}
+{% set total_alloc = allocations | map(attribute='quantity_allocated') | sum %}
+{% set completed = allocations | selectattr('status','equalto','Completed') | list %}
+<div class="stat-grid">
+  <div class="card stat"><span class="label">Total Required</span><span class="value">{{ total_req }}</span><span class="hint">Units across all allocations</span></div>
+  <div class="card stat warn-stat"><span class="label">Allocated So Far</span><span class="value">{{ total_alloc }}</span><span class="hint">{{ ((total_alloc / total_req * 100)|round(1)) if total_req else 0 }}% of required</span></div>
+  <div class="card stat ok-stat"><span class="label">Completed</span><span class="value">{{ completed|length }}</span><span class="hint">Allocations fully delivered</span></div>
+  <div class="card stat"><span class="label">Total Records</span><span class="value">{{ allocations|length }}</span><span class="hint">All allocation records</span></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Allocation records ({{ allocations|length }})</h3>
+    <div class="table-wrap">
+      <table id="allocations-table">
+        <thead><tr><th>School</th><th>Resource</th><th>Req</th><th>Alloc</th><th>Funder</th><th>Org</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for a in allocations %}
+        <tr>
+          <td><a href="{{ url_for('equity_school_profile', school_id=a.school_id) }}">{{ a.school_name }}</a></td>
+          <td>{{ a.resource_type }}</td>
+          <td>{{ a.quantity_required }}</td>
+          <td><strong>{{ a.quantity_allocated }}</strong>
+            <div class="mini-progress"><span style="width:{{ (a.quantity_allocated / a.quantity_required * 100)|round if a.quantity_required else 0 }}%"></span></div>
+          </td>
+          <td>{{ a.funding_source or '—' }}</td>
+          <td>{{ a.responsible_org or '—' }}</td>
+          <td><span class="badge badge-{{ a.status|lower|replace(' ','-') }}">{{ a.status }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('equity_allocation_status', aid=a.id) }}" onsubmit="return confirmStatusChange(this)" style="display:flex;flex-direction:column;gap:0.25rem">
+              <select name="status" style="padding:0.25rem;border:1px solid var(--border);border-radius:6px;font-size:0.78rem">
+                {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if a.status == s }}>{{ s }}</option>{% endfor %}
+              </select>
+              <input type="number" name="quantity_allocated" placeholder="Alloc" value="{{ a.quantity_allocated }}" style="padding:0.25rem;border:1px solid var(--border);border-radius:6px;font-size:0.78rem;width:70px" />
+              <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">No allocation records.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('allocations-table','allocations.csv')">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Record new allocation</h3>
+    <form method="post" action="{{ url_for('equity_allocations_create') }}" class="form-grid">
+      <div class="form-row"><label>School</label>
+        <select name="school_id" required>
+          {% for s in schools %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Resource type</label><input name="resource_type" placeholder="teacher / classroom / device / ..." required /></div>
+        <div class="form-row"><label>Quantity required</label><input type="number" name="quantity_required" required /></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Quantity allocated (initial)</label><input type="number" name="quantity_allocated" value="0" /></div>
+        <div class="form-row"><label>Funding source</label><input name="funding_source" placeholder="Government / NGO / Donor" /></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Allocation date</label><input type="date" name="allocation_date" /></div>
+        <div class="form-row"><label>Responsible org</label><input name="responsible_org" /></div>
+      </div>
+      <div class="form-row"><label>Status</label>
+        <select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-row"><label>Documentation</label><input name="documentation" placeholder="Reference / link / note" /></div>
+      <button class="btn" type="submit">Create allocation</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Resource Shortages — ACADEX{% endblock %}
+{% block page_title %}Resource Shortage Detection{% endblock %}
+{% block page_subtitle %}Module 3.4 — Automatically detected shortages across registered schools.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="region">Region</label>
+    <select id="region" name="region">
+      <option value="">All</option>
+      {% for r in regions %}<option value="{{ r }}" {{ 'selected' if filters.region == r }}>{{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="shortage_type">Type</label>
+    <select id="shortage_type" name="shortage_type">
+      <option value="">All</option>
+      {% for t in shortage_types %}<option value="{{ t }}" {{ 'selected' if filters.shortage_type == t }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="severity">Severity</label>
+    <select id="severity" name="severity">
+      <option value="">All</option>
+      <option value="Critical" {{ 'selected' if filters.severity == 'Critical' }}>Critical</option>
+      <option value="High" {{ 'selected' if filters.severity == 'High' }}>High</option>
+      <option value="Moderate" {{ 'selected' if filters.severity == 'Moderate' }}>Moderate</option>
+      <option value="Low" {{ 'selected' if filters.severity == 'Low' }}>Low</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="Identified" {{ 'selected' if filters.status == 'Identified' }}>Identified</option>
+      <option value="Under review" {{ 'selected' if filters.status == 'Under review' }}>Under review</option>
+      <option value="Approved" {{ 'selected' if filters.status == 'Approved' }}>Approved</option>
+      <option value="Funded" {{ 'selected' if filters.status == 'Funded' }}>Funded</option>
+      <option value="In progress" {{ 'selected' if filters.status == 'In progress' }}>In progress</option>
+      <option value="Completed" {{ 'selected' if filters.status == 'Completed' }}>Completed</option>
+    </select>
+  </div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_shortages') }}">Reset</a>
+</form>
+
+<div class="card">
+  <h3>Shortages ({{ shortages|length }})</h3>
+  <div class="table-wrap">
+    <table id="shortages-table">
+      <thead><tr><th>School</th><th>Region</th><th>Type</th><th>Severity</th><th>Required</th><th>Current</th><th>Gap</th><th>Identified</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for s in shortages %}
+      <tr>
+        <td><a href="{{ url_for('equity_school_profile', school_id=s.school_id) }}">{{ s.school_name }}</a></td>
+        <td>{{ s.region }}</td>
+        <td>{{ s.shortage_type }}</td>
+        <td>{% if s.severity == 'Critical' %}<span class="badge badge-critical">Critical</span>{% elif s.severity == 'High' %}<span class="badge badge-high">High</span>{% else %}<span class="badge badge-moderate">{{ s.severity }}</span>{% endif %}</td>
+        <td>{{ s.required_quantity or '—' }}</td>
+        <td>{{ s.current_quantity or '—' }}</td>
+        <td><strong>{{ s.gap or 0 }}</strong></td>
+        <td>{{ s.identified_at }}</td>
+        <td>
+          <form method="post" action="{{ url_for('equity_shortage_status', sid=s.id) }}" onsubmit="return confirmStatusChange(this)" style="display:inline-flex;gap:0.3rem">
+            <select name="status" class="btn-sm" style="padding:0.3rem 0.5rem;border:1px solid var(--border);border-radius:8px">
+              <option value="Identified" {{ 'selected' if s.status == 'Identified' }}>Identified</option>
+              <option value="Under review" {{ 'selected' if s.status == 'Under review' }}>Under review</option>
+              <option value="Approved" {{ 'selected' if s.status == 'Approved' }}>Approved</option>
+              <option value="Funded" {{ 'selected' if s.status == 'Funded' }}>Funded</option>
+              <option value="In progress" {{ 'selected' if s.status == 'In progress' }}>In progress</option>
+              <option value="Completed" {{ 'selected' if s.status == 'Completed' }}>Completed</option>
+            </select>
+            <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+          </form>
+        </td>
+        <td><span class="muted" title="{{ s.notes }}">{{ s.notes[:30] }}{{ '…' if s.notes and s.notes|length > 30 else '' }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="empty">No shortages match the current filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="action-row">
+    <button class="btn btn-sm btn-secondary" onclick="exportTableToCSV('shortages-table','shortages.csv')">Export CSV</button>
+  </div>
+</div>
+{% endblock %}

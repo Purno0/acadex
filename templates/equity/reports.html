@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Equity Reports — ACADEX{% endblock %}
+{% block page_title %}Equity Report Generator{% endblock %}
+{% block page_subtitle %}Module 3.10 — Generate and export reports for education authorities and organisations.{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:1rem">
+  <h3>Generate a report</h3>
+  <form class="filter-bar" method="get" style="margin-bottom:0">
+    <div class="form-row">
+      <label for="type">Report type</label>
+      <select id="type" name="type">
+        <option value="equity" {{ 'selected' if report_type == 'equity' }}>Equity overview</option>
+        <option value="disparity" {{ 'selected' if report_type == 'disparity' }}>Regional disparity</option>
+        <option value="shortage" {{ 'selected' if report_type == 'shortage' }}>Resource shortages</option>
+        <option value="subsidy" {{ 'selected' if report_type == 'subsidy' }}>Subsidy allocation</option>
+        <option value="demand" {{ 'selected' if report_type == 'demand' }}>Future demand forecast</option>
+        <option value="priority" {{ 'selected' if report_type == 'priority' }}>Priority school list</option>
+      </select>
+    </div>
+    <button class="btn btn-sm" type="submit" name="generate" value="1">Generate</button>
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('equity_reports_export', type=report_type) }}">Export CSV</a>
+  </form>
+</div>
+
+{% if generated %}
+<div class="card">
+  <div class="card-header">
+    <h3>{{ generated.title }}</h3>
+    <span class="muted">Generated {{ generated.created_at }}</span>
+  </div>
+  <p class="muted">Report saved to the audit trail. Use the buttons above to export the underlying dataset as CSV.</p>
+
+  {% if generated.type == 'equity' %}
+  <div class="stat-grid">
+    <div class="card stat"><span class="label">Schools</span><span class="value">{{ generated.summary.total_schools }}</span></div>
+    <div class="card stat"><span class="label">Students</span><span class="value">{{ "{:,.0f}".format(generated.summary.total_students) }}</span></div>
+    <div class="card stat alert-stat"><span class="label">Underserved</span><span class="value">{{ generated.summary.underserved }}</span></div>
+    <div class="card stat ok-stat"><span class="label">Subsidised</span><span class="value">{{ generated.summary.subsidised_schools }}</span></div>
+  </div>
+  <h4 style="margin-top:1rem">Regional breakdown</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Region</th><th>Schools</th><th>Students</th><th>Teachers</th><th>Critical</th><th>High</th></tr></thead>
+      <tbody>
+      {% for r in generated.summary.by_region %}<tr><td>{{ r.region }}</td><td>{{ r.school_count }}</td><td>{{ "{:,.0f}".format(r.students) }}</td><td>{{ "{:,.0f}".format(r.teachers) }}</td><td>{{ r.critical or 0 }}</td><td>{{ r.high or 0 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% elif generated.type == 'shortage' %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Region</th><th>Type</th><th>Severity</th><th>Gap</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for s in generated.summary.shortages[:50] %}<tr><td>{{ s.school_name }}</td><td>{{ s.region }}</td><td>{{ s.shortage_type }}</td><td>{{ s.severity }}</td><td>{{ s.gap or 0 }}</td><td>{{ s.status }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% elif generated.type == 'subsidy' %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Programme</th><th>Source</th><th>Amount</th><th>Approval</th><th>Distribution</th></tr></thead>
+      <tbody>
+      {% for s in generated.summary.subsidies %}<tr><td>{{ s.school_name }}</td><td>{{ s.programme_name }}</td><td>{{ s.funding_source }}</td><td>{{ "{:,.0f}".format(s.amount) }}</td><td>{{ s.approval_status }}</td><td>{{ s.distribution_status }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% elif generated.type == 'priority' %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Region</th><th>Score</th><th>Category</th></tr></thead>
+      <tbody>
+      {% for s in generated.summary.ranking %}<tr><td>{{ s.name }}</td><td>{{ s.region }}</td><td>{{ s.priority_score if s.priority_score is not none else '—' }}</td><td>{{ s.category or '—' }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% elif generated.type == 'demand' %}
+  <h4>Demand summary</h4>
+  <div class="stat-grid">
+    <div class="card stat"><span class="label">Current students</span><span class="value">{{ "{:,.0f}".format(generated.summary.demand_summary.current_students) }}</span></div>
+    <div class="card stat info-stat"><span class="label">Projected {{ generated.summary.demand_summary.latest_proj_year }}</span><span class="value">{{ "{:,.0f}".format(generated.summary.demand_summary.projected_students) }}</span></div>
+    <div class="card stat alert-stat"><span class="label">Teacher gap</span><span class="value">{{ generated.summary.demand_summary.projected_teacher_gap }}</span></div>
+    <div class="card stat alert-stat"><span class="label">Classroom gap</span><span class="value">{{ generated.summary.demand_summary.projected_classroom_gap }}</span></div>
+  </div>
+  {% for fc in generated.summary.forecasts %}
+  <h4 style="margin-top:1rem">{{ fc.region }} (growth {{ fc.growth_rate }}%, source: {{ fc.data_source }})</h4>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Year</th><th>Students</th><th>Teachers req</th><th>Classrooms req</th><th>Teacher gap</th><th>Classroom gap</th></tr></thead>
+      <tbody>
+      {% for p in fc.projections %}<tr><td>{{ p.year }}</td><td>{{ "{:,.0f}".format(p.projected_students) if p.projected_students else '—' }}</td><td>{{ p.projected_teachers_required or '—' }}</td><td>{{ p.projected_classrooms_required or '—' }}</td><td>{{ p.capacity_gap_teachers or '—' }}</td><td>{{ p.capacity_gap_classrooms or '—' }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+
+  {% elif generated.type == 'disparity' %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Region</th><th>Schools</th></tr></thead>
+      <tbody>{% for r in generated.summary.regions %}<tr><td>{{ r.region }}</td><td>{{ r.schools }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+  <div class="action-row">
+    <button class="btn btn-sm btn-secondary" onclick="printReport()">Print / Save as PDF</button>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Past reports ({{ past|length }})</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Type</th><th>Generated by</th><th>When</th></tr></thead>
+      <tbody>
+      {% for r in past %}
+      <tr><td>{{ r.title }}</td><td>{{ r.report_type }}</td><td>{{ r.created_by or '—' }}</td><td>{{ r.created_at }}</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">No reports generated yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Equity Map — ACADEX{% endblock %}
+{% block page_title %}Geographical Education Equity Map{% endblock %}
+{% block page_subtitle %}Module 3.9 — Visualise educational conditions across regions. Click a marker to open the school profile.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="region">Region</label>
+    <select id="region" name="region" onchange="this.form.submit()">
+      <option value="">All regions</option>
+      {% for r in regions %}<option value="{{ r }}" {{ 'selected' if region == r }}>{{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="indicator">Colour by</label>
+    <select id="indicator" name="indicator" onchange="this.form.submit()">
+      <option value="priority" {{ 'selected' if indicator == 'priority' }}>Equity priority</option>
+      <option value="shortages" {{ 'selected' if indicator == 'shortages' }}>Shortage count</option>
+      <option value="students" {{ 'selected' if indicator == 'students' }}>Student population</option>
+    </select>
+  </div>
+</form>
+
+<div class="card region-map">
+  <h3>Regional distribution ({{ schools|length }} schools shown)</h3>
+  <p class="muted">Markers placed by approximate latitude/longitude on a simplified Bangladesh outline. Coordinates are sample data.</p>
+  {% set lats = schools | map(attribute='lat') | reject('none') | list %}
+  {% set lngs = schools | map(attribute='lng') | reject('none') | list %}
+  {% if lats and lngs %}
+  {% set min_lat = lats | min %}
+  {% set max_lat = lats | max %}
+  {% set min_lng = lngs | min %}
+  {% set max_lng = lngs | max %}
+  {% set lat_range = (max_lat - min_lat) if (max_lat - min_lat) > 0 else 1 %}
+  {% set lng_range = (max_lng - min_lng) if (max_lng - min_lng) > 0 else 1 %}
+  <svg viewBox="0 0 600 400" role="img" aria-label="Regional equity map">
+    <!-- Simplified Bangladesh outline -->
+    <path d="M 180 60 L 280 50 L 360 80 L 420 140 L 440 220 L 410 300 L 350 350 L 270 360 L 200 320 L 160 250 L 150 170 Z"
+          fill="#fff5ec" stroke="#e4c4a8" stroke-width="2" />
+    <text x="300" y="40" text-anchor="middle" font-size="12" fill="#6a5648" font-weight="700">BANGLADESH (simplified outline)</text>
+
+    {% for s in schools %}
+    {% if s.lat and s.lng %}
+    {% set x = 150 + ((s.lng - min_lng) / lng_range * 290) %}
+    {% set y = 60 + ((max_lat - s.lat) / lat_range * 290) %}
+    {% if indicator == 'priority' %}
+      {% if s.category == 'Critical' %}{% set color = '#d94836' %}{% elif s.category == 'High' %}{% set color = '#e85d4c' %}{% elif s.category == 'Moderate' %}{% set color = '#e2a93b' %}{% elif s.category == 'Lower' %}{% set color = '#1f9a88' %}{% else %}{% set color = '#6a5648' %}{% endif %}
+    {% elif indicator == 'shortages' %}
+      {% if s.shortage_count >= 5 %}{% set color = '#d94836' %}{% elif s.shortage_count >= 3 %}{% set color = '#e85d4c' %}{% elif s.shortage_count >= 1 %}{% set color = '#e2a93b' %}{% else %}{% set color = '#1f9a88' %}{% endif %}
+    {% else %}
+      {% if s.total_students and s.total_students >= 800 %}{% set color = '#d94836' %}{% elif s.total_students and s.total_students >= 300 %}{% set color = '#e85d4c' %}{% elif s.total_students %}{% set color = '#e2a93b' %}{% else %}{% set color = '#6a5648' %}{% endif %}
+    {% endif %}
+    {% if s.total_students and s.total_students >= 800 %}{% set radius = 12 %}{% elif s.total_students and s.total_students >= 300 %}{% set radius = 9 %}{% else %}{% set radius = 6 %}{% endif %}
+    <circle class="map-school-dot" cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="{{ radius }}" fill="{{ color }}" stroke="#fff" stroke-width="2" onclick="mapSchoolClick({{ s.id }})">
+      <title>{{ s.name }} — {{ s.region }} ({{ s.shortage_count }} shortages, score {{ s.priority_score or '—' }})</title>
+    </circle>
+    <text x="{{ x|round(1) }}" y="{{ (y + radius + 10)|round(1) }}" text-anchor="middle" font-size="8" fill="#241b16">{{ s.name[:14] }}{% if s.name|length > 14 %}…{% endif %}</text>
+    {% endif %}
+    {% endfor %}
+  </svg>
+  {% else %}
+  <div class="empty">No schools with coordinates registered. Add latitude/longitude to schools to see them on the map.</div>
+  {% endif %}
+
+  <div class="map-legend">
+    <div class="leg-item"><span class="leg-dot" style="background:#d94836"></span> Critical / severe shortage (5+) / large school (800+)</div>
+    <div class="leg-item"><span class="leg-dot" style="background:#e85d4c"></span> High priority / 3-4 shortages / 300-799 students</div>
+    <div class="leg-item"><span class="leg-dot" style="background:#e2a93b"></span> Moderate / 1-2 shortages / under 300 students</div>
+    <div class="leg-item"><span class="leg-dot" style="background:#1f9a88"></span> Adequate / no open shortages</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Schools on map</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Region</th><th>District</th><th>Students</th><th>Shortages</th><th>Score</th><th>Category</th></tr></thead>
+      <tbody>
+      {% for s in schools %}
+      <tr>
+        <td><a href="{{ url_for('equity_school_profile', school_id=s.id) }}">{{ s.name }}</a></td>
+        <td>{{ s.region }}</td>
+        <td>{{ s.district }}</td>
+        <td>{{ s.total_students or '—' }}</td>
+        <td>{{ s.shortage_count }}</td>
+        <td>{{ s.priority_score if s.priority_score is not none else '—' }}</td>
+        <td>
+          {% if s.category == 'Critical' %}<span class="badge badge-critical">Critical</span>
+          {% elif s.category == 'High' %}<span class="badge badge-high">High</span>
+          {% elif s.category == 'Moderate' %}<span class="badge badge-moderate">Moderate</span>
+          {% elif s.category == 'Lower' %}<span class="badge badge-lower">Lower</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty">No schools registered.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  window.acadexSchoolProfileUrl = "{{ url_for('equity_school_profile', school_id=99999) }}".replace('99999', '__ID__');
+</script>
+{% endblock %}
