@@ -24,6 +24,7 @@
     })();
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/equity.css') }}" />
 </head>
 <body>
 {% if current_role %}
@@ -37,6 +38,27 @@
     {% if current_role == 'admin' %}
       <div class="nav-section">Overview</div>
       <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('unified_dashboard') }}">Platform Overview</a>
+      <div class="nav-section">Equity &amp; Resources</div>
+      <a class="nav-link" href="{{ url_for('equity_dashboard') }}">Equity Dashboard</a>
+      <a class="nav-link" href="{{ url_for('equity_schools') }}">Schools</a>
+      <a class="nav-link" href="{{ url_for('equity_disparity') }}">Disparity Analysis</a>
+      <a class="nav-link" href="{{ url_for('equity_shortages') }}">Resource Shortages</a>
+      <a class="nav-link" href="{{ url_for('equity_priority') }}">Priority Index</a>
+      <a class="nav-link" href="{{ url_for('equity_recommendations') }}">Recommendations</a>
+      <a class="nav-link" href="{{ url_for('equity_subsidies') }}">Subsidies</a>
+      <a class="nav-link" href="{{ url_for('equity_allocations') }}">Allocation Tracker</a>
+      <a class="nav-link" href="{{ url_for('equity_map') }}">Equity Map</a>
+      <a class="nav-link" href="{{ url_for('equity_reports') }}">Equity Reports</a>
+      <div class="nav-section">Forecasting &amp; Access</div>
+      <a class="nav-link" href="{{ url_for('demand_dashboard') }}">Demand Forecasting</a>
+      <a class="nav-link" href="{{ url_for('demand_data') }}">Demand Data</a>
+      <a class="nav-link" href="{{ url_for('access_hub') }}">Learning Access</a>
+      <a class="nav-link" href="{{ url_for('access_multilingual') }}">Multilingual Resources</a>
+      <a class="nav-link" href="{{ url_for('access_teacher_dev') }}">Teacher Development</a>
+      <a class="nav-link" href="{{ url_for('access_subsidised') }}">Subsidised Access</a>
+      <a class="nav-link" href="{{ url_for('audit_log') }}">Audit Log</a>
+      <div class="nav-section">Student Intelligence</div>
       <a class="nav-link" href="{{ url_for('pulse_insight') }}">Pulse Insight</a>
       <a class="nav-link" href="{{ url_for('schoolshield') }}">SchoolShield</a>
       <a class="nav-link" href="{{ url_for('edurecovery') }}">EduRecovery</a>
@@ -55,6 +77,55 @@
       <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
       <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
       <a class="nav-link" href="{{ url_for('reports_view') }}">Reports</a>
+    {% elif current_role == 'authority' %}
+      <div class="nav-section">Overview</div>
+      <a class="nav-link" href="{{ url_for('authority_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('unified_dashboard') }}">Platform Overview</a>
+      <div class="nav-section">Equity &amp; Resources</div>
+      <a class="nav-link" href="{{ url_for('equity_dashboard') }}">Equity Dashboard</a>
+      <a class="nav-link" href="{{ url_for('equity_schools') }}">Schools</a>
+      <a class="nav-link" href="{{ url_for('equity_disparity') }}">Disparity Analysis</a>
+      <a class="nav-link" href="{{ url_for('equity_shortages') }}">Resource Shortages</a>
+      <a class="nav-link" href="{{ url_for('equity_priority') }}">Priority Index</a>
+      <a class="nav-link" href="{{ url_for('equity_recommendations') }}">Recommendations</a>
+      <a class="nav-link" href="{{ url_for('equity_subsidies') }}">Subsidies</a>
+      <a class="nav-link" href="{{ url_for('equity_allocations') }}">Allocation Tracker</a>
+      <a class="nav-link" href="{{ url_for('equity_map') }}">Equity Map</a>
+      <a class="nav-link" href="{{ url_for('equity_reports') }}">Equity Reports</a>
+      <div class="nav-section">Forecasting &amp; Access</div>
+      <a class="nav-link" href="{{ url_for('demand_dashboard') }}">Demand Forecasting</a>
+      <a class="nav-link" href="{{ url_for('demand_data') }}">Demand Data</a>
+      <a class="nav-link" href="{{ url_for('access_multilingual') }}">Multilingual Resources</a>
+      <a class="nav-link" href="{{ url_for('access_teacher_dev') }}">Teacher Development</a>
+    {% elif current_role == 'ngo' %}
+      <div class="nav-section">Overview</div>
+      <a class="nav-link" href="{{ url_for('ngo_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('unified_dashboard') }}">Platform Overview</a>
+      <div class="nav-section">Programmes</div>
+      <a class="nav-link" href="{{ url_for('equity_subsidies') }}">Subsidies</a>
+      <a class="nav-link" href="{{ url_for('equity_allocations') }}">Allocation Tracker</a>
+      <a class="nav-link" href="{{ url_for('equity_recommendations') }}">Recommendations</a>
+      <a class="nav-link" href="{{ url_for('equity_schools') }}">Beneficiary Schools</a>
+      <a class="nav-link" href="{{ url_for('access_subsidised') }}">Subsidised Access</a>
+      <a class="nav-link" href="{{ url_for('equity_reports') }}">Impact Reports</a>
+      <div class="nav-section">Learning Access</div>
+      <a class="nav-link" href="{{ url_for('access_multilingual') }}">Multilingual Resources</a>
+      <a class="nav-link" href="{{ url_for('access_teacher_dev') }}">Teacher Development</a>
+    {% elif current_role == 'school_admin' %}
+      <div class="nav-section">Overview</div>
+      <a class="nav-link" href="{{ url_for('school_admin_dashboard') }}">Dashboard</a>
+      <a class="nav-link" href="{{ url_for('unified_dashboard') }}">Platform Overview</a>
+      <div class="nav-section">My School</div>
+      <a class="nav-link" href="{{ url_for('equity_schools') }}">School Directory</a>
+      <a class="nav-link" href="{{ url_for('equity_shortages') }}">Resource Shortages</a>
+      <a class="nav-link" href="{{ url_for('equity_priority') }}">Priority Index</a>
+      <a class="nav-link" href="{{ url_for('equity_subsidies') }}">Subsidies</a>
+      <div class="nav-section">Forecasting</div>
+      <a class="nav-link" href="{{ url_for('demand_dashboard') }}">Demand Forecasting</a>
+      <a class="nav-link" href="{{ url_for('demand_data') }}">Demand Data</a>
+      <div class="nav-section">Learning Access</div>
+      <a class="nav-link" href="{{ url_for('access_multilingual') }}">Multilingual Resources</a>
+      <a class="nav-link" href="{{ url_for('access_teacher_dev') }}">Teacher Development</a>
     {% elif current_role == 'teacher' %}
       <div class="nav-section">Teaching</div>
       <a class="nav-link" href="{{ url_for('teacher_dashboard') }}">Dashboard</a>
@@ -72,6 +143,10 @@
       <a class="nav-link" href="{{ url_for('homework_view') }}">Homework</a>
       <a class="nav-link" href="{{ url_for('exams_view') }}">Exams</a>
       <a class="nav-link" href="{{ url_for('materials_view') }}">Materials</a>
+      <div class="nav-section">Learning Access</div>
+      <a class="nav-link" href="{{ url_for('access_multilingual') }}">Multilingual Resources</a>
+      <a class="nav-link" href="{{ url_for('access_teacher_dev') }}">Teacher Development</a>
+      <div class="nav-section">Messages</div>
       <a class="nav-link" href="{{ url_for('messages_view') }}">Messages</a>
       <a class="nav-link" href="{{ url_for('notifications_view') }}">Notifications</a>
       <a class="nav-link" href="{{ url_for('reports_view') }}">Reports</a>
@@ -139,6 +214,7 @@
 
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/offline.js') }}"></script>
+<script src="{{ url_for('static', filename='js/equity.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

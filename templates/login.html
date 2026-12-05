@@ -106,11 +106,14 @@
       {% endfor %}
     {% endif %}
     <p class="muted" style="margin-top:0">Demo school access — choose a role to explore Acadex.</p>
-    <form method="post" class="form-grid">
+    <form method="post" action="/login" class="form-grid">
       <div class="form-row">
         <label for="role">Role</label>
         <select id="role" name="role">
           <option value="admin">Admin</option>
+          <option value="authority">Education Authority</option>
+          <option value="ngo">NGO / Development Org</option>
+          <option value="school_admin">School Administrator</option>
           <option value="teacher">Teacher</option>
           <option value="student" selected>Student</option>
           <option value="parent">Parent</option>
@@ -131,6 +134,15 @@
       <div class="demo-grid">
         <button type="button" class="demo-btn" onclick="fillDemoLogin('admin','admin123','admin')">
           <strong>Admin</strong><span>admin / admin123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('authority','authority123','authority')">
+          <strong>Education Authority</strong><span>authority / authority123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('ngo','ngo123','ngo')">
+          <strong>NGO / Dev Org</strong><span>ngo / ngo123</span>
+        </button>
+        <button type="button" class="demo-btn" onclick="fillDemoLogin('school_admin','school123','school_admin')">
+          <strong>School Admin</strong><span>school_admin / school123</span>
         </button>
         <button type="button" class="demo-btn" onclick="fillDemoLogin('teacher','teacher123','teacher')">
           <strong>Teacher</strong><span>teacher / teacher123</span>
