@@ -19,7 +19,8 @@ def seed():
     for t in tables:
         c.execute(f"DELETE FROM {t}")
 
-    # Users: admin, teacher, student (Aarav - demo lead), parent, extra students/teachers
+    # Users: admin, teacher, student (Aarav - demo lead), parent, extra students/teachers,
+    # plus new institutional roles for the platform expansion (equity/demand/access).
     users = [
         (1, "admin", "admin123", "admin", "Priya Sharma"),
         (2, "teacher", "teacher123", "teacher", "Ms. Rahman"),
@@ -31,6 +32,9 @@ def seed():
         (8, "student4", "student123", "student", "Sara Ahmed"),
         (9, "student5", "student123", "student", "Imran Hossain"),
         (10, "student6", "student123", "student", "Nadia Islam"),
+        (11, "authority", "authority123", "authority", "Dr. Anika Hossain"),
+        (12, "ngo", "ngo123", "ngo", "Tariq Mahmood"),
+        (13, "school_admin", "school123", "school_admin", "Farhana Akter"),
     ]
     c.executemany(
         "INSERT INTO users (id, username, password, role, name) VALUES (?,?,?,?,?)",
@@ -414,7 +418,298 @@ def seed():
 
     conn.commit()
     conn.close()
+    # New: seed the expanded platform data (schools, equity, demand, subsidies).
+    # All values below are clearly SAMPLE data — see _PLATFORM_SAMPLE_NOTICE.
+    seed_platform()
     print("Acadex demo data seeded successfully.")
+
+
+_PLATFORM_SAMPLE_NOTICE = (
+    "All school, equity, demand and subsidy figures below are SAMPLE data "
+    "for demonstration only. They do not represent any real institution. "
+    "Replace via the admin UI or CSV import before production use."
+)
+
+
+def seed_platform():
+    """Populate the new platform tables with clearly-labelled SAMPLE data.
+
+    Idempotent: clears only the new tables (existing ACADEX tables untouched).
+    """
+    from datetime import datetime
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    today = datetime.now().strftime("%Y-%m-%d")
+    conn = get_db()
+    c = conn.cursor()
+
+    # Clear only the new platform tables (NEVER existing ACADEX tables)
+    new_tables = [
+        "audit_log", "generated_reports", "subsidised_access",
+        "teacher_dev_resources", "multilingual_materials", "allocations",
+        "subsidies", "resource_recommendations", "resource_shortages",
+        "equity_scores", "equity_weights", "school_capacity",
+        "demand_projections", "demographic_inputs", "enrolment_history",
+        "school_equity_history", "school_resources", "schools",
+    ]
+    for t in new_tables:
+        c.execute(f"DELETE FROM {t}")
+
+    # ---- Default equity weights (active) ----
+    c.execute(
+        """INSERT INTO equity_weights
+           (name, w_teacher_ratio, w_classroom, w_financial, w_materials,
+            w_digital, w_infrastructure, w_retention, w_future_demand,
+            is_active, updated_at, updated_by)
+           VALUES ('Default', 0.20, 0.15, 0.15, 0.10, 0.10, 0.10, 0.10, 0.10, 1, ?, 'seed')""",
+        (now,),
+    )
+
+    # ---- Schools (sample) ----
+    # Coordinates are approximate Bangladesh locations for the regional map.
+    schools = [
+        # id, name, type, district, region, lat, lng, address, year, email, phone, active, created, updated, notes
+        (1, "Dhaka Model High School", "Secondary", "Dhaka", "Urban", 23.8103, 90.4125,
+         "12 Mirpur Road, Dhaka", 1985, "info@dhakamodel.edu", "+880-2-5550101", 1, now, now, "Sample data"),
+        (2, "Sundarban GPS Charchool", "Primary", "Khulna", "Rural", 22.5000, 89.5500,
+         "Charchool village, Khulna", 1998, None, None, 1, now, now, "Sample data — flood-prone"),
+        (3, "Bandarban Hill Mission School", "Secondary", "Bandarban", "Remote", 22.1953, 92.2186,
+         "Bandarban Sadar", 2002, None, None, 1, now, now, "Sample data — remote hill tract"),
+        (4, "Rajshahi Collegiate School", "Secondary", "Rajshahi", "Urban", 24.3636, 88.6241,
+         "College Avenue, Rajshahi", 1972, "info@rcs.edu", "+880-721-55502", 1, now, now, "Sample data"),
+        (5, "Kurigram Char Education Centre", "Primary", "Kurigram", "Remote", 25.8054, 89.6691,
+         "Char Rajibpur, Kurigram", 2010, None, None, 1, now, now, "Sample data — river erosion zone"),
+        (6, "Chittagong City Madrasa", "Madrasa", "Chittagong", "Peri-urban", 22.3569, 91.7832,
+         "Agrabad, Chittagong", 1990, "info@ccmadrasa.edu", None, 1, now, now, "Sample data"),
+        (7, "Satkhira Aila Recovery School", "Primary", "Satkhira", "Rural", 22.7167, 89.0833,
+         "Satkhira Sadar", 2012, None, None, 1, now, now, "Sample data — cyclone-affected"),
+        (8, "Sylhet Tea Garden Learning Centre", "Primary", "Sylhet", "Rural", 24.8949, 91.8687,
+         "Srimangal, Sylhet", 2015, None, None, 1, now, now, "Sample data — plantation community"),
+        (9, "Barishal NGO Learning Centre", "NGO Centre", "Barishal", "Peri-urban", 22.7010, 90.3535,
+         "Barishal Sadar", 2018, "info@bnc.edu", None, 1, now, now, "Sample data"),
+        (10, "Mymensingh Vocational Institute", "Vocational", "Mymensingh", "Urban", 24.7471, 90.4203,
+         "Mymensingh Town", 2005, "info@mvi.edu", "+880-91-55503", 1, now, now, "Sample data"),
+    ]
+    c.executemany(
+        """INSERT INTO schools (id, name, school_type, district, region, latitude,
+           longitude, address, year_established, contact_email, contact_phone,
+           is_active, created_at, updated_at, notes)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        schools,
+    )
+
+    # ---- School resources (sample) ----
+    # school_id, total_students, total_teachers, qualified, classrooms, capacity,
+    # textbooks%, devices, internet, electricity, disability, multilingual,
+    # material_score, infra_score, tuition, aid%, barrier, recorded_at
+    resources = [
+        (1,  980, 42, 38, 24, 1100, 95, 60, 1, 1, 1, 1, 88, 85, 8000, 35, 0, today),
+        (2,  240,  6,  4,  6,  300, 55,  0, 0, 1, 0, 0, 45, 40,    0, 80, 1, today),
+        (3,  185,  5,  3,  5,  220, 40,  2, 0, 0, 0, 1, 35, 30,    0, 60, 1, today),
+        (4, 1120, 55, 50, 28, 1300, 92, 80, 1, 1, 1, 1, 90, 88,12000, 25, 0, today),
+        (5,  160,  4,  2,  4,  180, 30,  0, 0, 0, 0, 0, 25, 20,    0, 75, 1, today),
+        (6,  420, 14,  9, 10,  480, 70,  5, 0, 1, 0, 1, 60, 55, 3000, 55, 1, today),
+        (7,  210,  6,  4,  5,  240, 50,  1, 0, 1, 0, 0, 40, 35,    0, 70, 1, today),
+        (8,  140,  4,  3,  4,  160, 35,  0, 0, 0, 0, 1, 30, 25,    0, 65, 1, today),
+        (9,  180,  5,  4,  5,  220, 60,  3, 0, 1, 0, 1, 55, 50,    0, 90, 0, today),
+        (10, 360, 18, 16, 12,  420, 88, 45, 1, 1, 1, 1, 82, 80, 6000, 40, 0, today),
+    ]
+    c.executemany(
+        """INSERT INTO school_resources
+           (school_id, total_students, total_teachers, qualified_teachers,
+            total_classrooms, classroom_capacity, textbooks_available,
+            digital_devices, has_internet, has_electricity, has_disability_access,
+            has_multilingual_resources, learning_material_score, infrastructure_score,
+            avg_tuition_fee, financial_aid_pct, financial_barrier_flag, recorded_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        resources,
+    )
+
+    # ---- Capacity ----
+    capacities = [
+        (1, 1100, 24, 45, now), (2, 300, 6, 8, now), (3, 220, 5, 7, now),
+        (4, 1300, 28, 58, now), (5, 180, 4, 6, now), (6, 480, 10, 16, now),
+        (7, 240, 5, 8, now), (8, 160, 4, 6, now), (9, 220, 5, 7, now),
+        (10, 420, 12, 20, now),
+    ]
+    c.executemany(
+        """INSERT INTO school_capacity
+           (school_id, max_students, max_classrooms, max_teachers, updated_at)
+           VALUES (?,?,?,?,?)""",
+        capacities,
+    )
+
+    # ---- Enrolment history (3 years actual per school) ----
+    enr = []
+    hist_students = {1: [920, 950, 980], 2: [220, 230, 240], 3: [170, 180, 185],
+                     4: [1050, 1080, 1120], 5: [150, 155, 160], 6: [380, 400, 420],
+                     7: [200, 205, 210], 8: [120, 130, 140], 9: [150, 165, 180], 10: [330, 345, 360]}
+    for sid, series in hist_students.items():
+        for i, enrolled in enumerate(series):
+            year = 2024 + i
+            dropouts = int(enrolled * (0.02 if sid in (1, 4, 10) else 0.06 if sid in (5, 3, 8) else 0.04))
+            enr.append((sid, year, None, enrolled, dropouts, enrolled - dropouts, 1))
+    c.executemany(
+        """INSERT INTO enrolment_history
+           (school_id, year, grade, enrolled, dropouts, promoted, is_actual)
+           VALUES (?,?,?,?,?,?,?)""",
+        enr,
+    )
+
+    # ---- Demographic inputs (sample, by region) ----
+    demos = [
+        # region, year, school_age_pop, birth_rate, net_migration, progression%, dropout%, actual
+        ("Urban", 2024, 1850000, 18.5, 5.0, 0.96, 0.03, 1),
+        ("Urban", 2025, 1880000, 18.2, 5.2, 0.96, 0.029, 1),
+        ("Urban", 2026, 1910000, 18.0, 5.4, 0.965, 0.028, 1),
+        ("Peri-urban", 2024, 620000, 21.0, 2.0, 0.93, 0.05, 1),
+        ("Peri-urban", 2025, 635000, 20.8, 2.1, 0.93, 0.05, 1),
+        ("Peri-urban", 2026, 650000, 20.5, 2.2, 0.935, 0.048, 1),
+        ("Rural", 2024, 980000, 24.0, -3.0, 0.90, 0.07, 1),
+        ("Rural", 2025, 995000, 23.5, -3.2, 0.90, 0.068, 1),
+        ("Rural", 2026, 1010000, 23.0, -3.4, 0.905, 0.065, 1),
+        ("Remote", 2024, 220000, 26.0, -8.0, 0.85, 0.10, 1),
+        ("Remote", 2025, 225000, 25.5, -8.5, 0.85, 0.098, 1),
+        ("Remote", 2026, 230000, 25.0, -9.0, 0.855, 0.095, 1),
+    ]
+    c.executemany(
+        """INSERT INTO demographic_inputs
+           (region, year, school_age_population, birth_rate_per_1000,
+            net_migration_rate, progression_rate, dropout_rate, is_actual, notes)
+           VALUES (?,?,?,?,?,?,?,?,?)""",
+        [(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], "Sample data") for d in demos],
+    )
+
+    # ---- Subsidies (sample) ----
+    subsidies = [
+        # school, programme, source, amount, currency, date, purpose, approval, distribution, progress, remaining, created
+        (2, "Rural School Support Fund", "Government", 350000, "BDT", "2026-07-01",
+         "materials", "Approved", "Partial", "Textbooks delivered; devices pending", 120000, now, "seed"),
+        (3, "Hill Tract Education Aid", "NGO", 500000, "BDT", "2026-06-15",
+         "teacher", "Approved", "Disbursed", "2 teachers funded for 1 year", 0, now, "seed"),
+        (5, "Char Area Recovery Grant", "Donor", 280000, "BDT", "2026-08-10",
+         "classroom", "Approved", "Pending", "Awaiting contractor", 280000, now, "seed"),
+        (7, "Aila Recovery Programme", "Government", 420000, "BDT", "2026-05-20",
+         "infrastructure", "Released", "In progress", "Roof repair 60% complete", 150000, now, "seed"),
+        (8, "Tea Garden Learning Project", "CSR", 180000, "BDT", "2026-09-01",
+         "student_aid", "Proposed", "Pending", "Under review", 180000, now, "seed"),
+        (6, "Madrasa Digital Access", "NGO", 220000, "BDT", "2026-07-22",
+         "devices", "Approved", "Partial", "10 tablets delivered", 100000, now, "seed"),
+        (9, "NGO Centre Operating Grant", "Donor", 300000, "BDT", "2026-04-10",
+         "teacher", "Approved", "Disbursed", "Full year operating costs covered", 0, now, "seed"),
+    ]
+    c.executemany(
+        """INSERT INTO subsidies
+           (school_id, programme_name, funding_source, amount, currency,
+            allocation_date, intended_purpose, approval_status,
+            distribution_status, progress_note, remaining_need, created_at, created_by)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        subsidies,
+    )
+
+    # ---- Allocations (sample) ----
+    allocations = [
+        (None, 2, "material", 240, 200, "Government", "2026-07-05", "Ministry of Education",
+         "Funded", None, "Textbooks procured", now, now),
+        (None, 3, "teacher", 7, 5, "NGO", "2026-06-20", "BRAC Education",
+         "In progress", None, "2 of 2 teachers hired", now, now),
+        (None, 5, "classroom", 4, 0, "Donor", "2026-08-15", "Community Trust",
+         "Approved", None, "Tender published", now, now),
+        (None, 7, "infrastructure", 1, 1, "Government", "2026-05-25", "PWD Bandarban",
+         "In progress", None, "Roofing underway", now, now),
+        (None, 6, "device", 20, 10, "NGO", "2026-07-25", "Digital Bangladesh Trust",
+         "Funded", None, "10 tablets delivered, 10 pending", now, now),
+    ]
+    c.executemany(
+        """INSERT INTO allocations
+           (shortage_id, school_id, resource_type, quantity_required,
+            quantity_allocated, funding_source, allocation_date,
+            responsible_org, status, completion_date, documentation,
+            created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        allocations,
+    )
+
+    # ---- Multilingual materials (sample) ----
+    multi = [
+        ("Linear Equations Worksheet (Bangla)", "Mathematics", "Bangla", "8",
+         "Worksheet", "Solve: 2x + 5 = 15. Step-by-step practice with worked examples.", 0, "seed", now, "algebra"),
+        ("Linear Equations Worksheet (English)", "Mathematics", "English", "8",
+         "Worksheet", "Solve: 2x + 5 = 15. Step-by-step practice with worked examples.", 0, "seed", now, "algebra"),
+        ("Chakma Counting Reader", "Mathematics", "Chakma", "1-3",
+         "Reader", "Numbers 1-20 in Chakma script with illustrations.", 1, "seed", now, "indigenous"),
+        ("Flood Safety Reader (Bangla)", "Science", "Bangla", "3-5",
+         "Reader", "What to do before, during and after a flood. Picture-based.", 1, "seed", now, "safety"),
+        ("Garo Folk Tales", "English", "Garo", "2-4",
+         "Reader", "Five traditional Garo stories with English translation.", 1, "seed", now, "indigenous"),
+        ("Algebra Audio Lesson (Bangla)", "Mathematics", "Bangla", "8",
+         "Audio", "15-minute audio explanation of one-variable equations.", 1, "seed", now, "audio"),
+        ("Forces Worksheet (Bangla)", "Physics", "Bangla", "8",
+         "Worksheet", "Identify forces in everyday situations. Diagram-led.", 0, "seed", now, "physics"),
+        ("Reading Practice (Marma)", "English", "Marma", "1-2",
+         "Reader", "Simple sentences for early readers in Marma script.", 1, "seed", now, "indigenous"),
+    ]
+    c.executemany(
+        """INSERT INTO multilingual_materials
+           (title, subject, language, grade_level, material_type, content,
+            is_subsidised, uploaded_by, created_at, tags)
+           VALUES (?,?,?,?,?,?,?,?,?,?)""",
+        multi,
+    )
+
+    # ---- Teacher development resources (sample) ----
+    tdev = [
+        ("Inclusive Classroom Strategies", "Training",
+         "Practical techniques for teaching mixed-ability and mixed-language classrooms.",
+         "Module covers differentiation, peer learning, and formative assessment.", 90, "Bangla", now, "seed"),
+        ("Digital Teaching Basics", "Digital guidance",
+         "How to use a single device effectively with a class of 40.",
+         "Includes offline lesson planning and low-bandwidth resources.", 60, "Bangla", now, "seed"),
+        ("Recovery Lesson Planning", "Recovery strategy",
+         "Designing 7-day catch-up plans after school closures.",
+         "Templates linked to EduRecovery plans and missed-lesson tracking.", 45, "English", now, "seed"),
+        ("Math Manipulatives Pack", "Teaching material",
+         "Printable counters, fraction strips and equation balance cards.",
+         "All materials designed to work without electricity or devices.", 0, "Bangla", now, "seed"),
+        ("Trauma-Sensitive Teaching", "Training",
+         "Supporting students after floods, cyclones or displacement.",
+         "Recognising distress, classroom routines, referral pathways.", 75, "Bangla", now, "seed"),
+        ("Multilingual Pedagogy Guide", "Resource library",
+         "Mother-tongue based teaching for indigenous and minority students.",
+         "Curated reading list and lesson examples in 5 languages.", 0, "English", now, "seed"),
+    ]
+    c.executemany(
+        """INSERT INTO teacher_dev_resources
+           (title, category, description, content, duration_minutes, language,
+            created_at, created_by)
+           VALUES (?,?,?,?,?,?,?,?)""",
+        tdev,
+    )
+
+    # ---- Subsidised access eligibility ----
+    # Critical + High priority schools (we'll recompute scores after this)
+    # For seed simplicity, mark the rural/remote sample schools eligible.
+    eligible = [2, 3, 5, 6, 7, 8, 9]
+    for sid in eligible:
+        c.execute(
+            """INSERT INTO subsidised_access (school_id, eligible, reason, enrolled_at)
+               VALUES (?,1,?,?)""",
+            (sid, "Eligible: rural/remote or financial barrier", now),
+        )
+
+    # ---- School equity history snapshots ----
+    for sid, series in hist_students.items():
+        for i, enrolled in enumerate(series):
+            year = 2024 + i
+            c.execute(
+                """INSERT INTO school_equity_history
+                   (school_id, total_students, total_teachers, total_classrooms,
+                    classroom_capacity, recorded_at, source)
+                   VALUES (?,?,?,?,?,?,?)""",
+                (sid, enrolled, None, None, None, f"{year}-12-31", "seed"),
+            )
+
+    conn.commit()
+    conn.close()
 
 
 if __name__ == "__main__":
