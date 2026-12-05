@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Subsidised Access — ACADEX{% endblock %}
+{% block page_title %}Subsidised Access Management{% endblock %}
+{% block page_subtitle %}Manage which schools are eligible for free multilingual and offline learning resources.{% endblock %}
+
+{% block content %}
+<div class="sample-banner">Eligibility is linked to System 3 equity priority. Schools flagged Critical or High are typically eligible. Toggling eligibility is logged in the audit trail.</div>
+
+<div class="card">
+  <h3>School eligibility ({{ rows|length }})</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>School</th><th>Region</th><th>Priority</th><th>Currently eligible</th><th>Reason</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('equity_school_profile', school_id=r.id) }}">{{ r.name }}</a></td>
+        <td>{{ r.region }}</td>
+        <td>{{ r.priority_score if r.priority_score is not none else '—' }} ({{ r.category or '—' }})</td>
+        <td>{% if r.eligible %}<span class="badge badge-lower">Eligible</span>{% else %}<span class="muted">Not eligible</span>{% endif %}</td>
+        <td><small class="muted">{{ r.reason or '—' }}</small></td>
+        <td>
+          <form method="post" action="{{ url_for('access_subsidised_toggle', school_id=r.id) }}" style="display:inline-flex;gap:0.3rem;align-items:center">
+            <input type="checkbox" name="eligible" {{ 'checked' if r.eligible }} onchange="this.form.submit()" />
+            <input type="hidden" name="reason" value="{{ r.reason or '' }}" />
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">No schools registered.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

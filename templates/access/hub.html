@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Affordable Learning Access — ACADEX{% endblock %}
+{% block page_title %}Affordable Learning Access{% endblock %}
+{% block page_subtitle %}System 4 — Offline learning (preserved), multilingual resources, subsidised access, and teacher development.{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Offline Learning <span class="system-tag s4">Preserved</span></h3>
+    <p class="muted">The original Offline Learning feature for students is fully preserved — downloadable lessons, worksheets, assignments, and sync on reconnect.</p>
+    {% if current_role == 'student' %}
+    <div class="action-row"><a class="btn btn-sm" href="{{ url_for('offline_hub') }}">Open Offline Learning</a></div>
+    {% else %}
+    <p class="help-text">Available to students from their dashboard.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h3>Multilingual Learning Resources <span class="system-tag s4">{{ multi|length }}</span></h3>
+    <p class="muted">Mother-tongue based resources in Bangla, English, Chakma, Garo, Marma and more. Subsidised resources are free for eligible schools.</p>
+    <div class="action-row">
+      <a class="btn btn-sm" href="{{ url_for('access_multilingual') }}">Browse resources</a>
+      {% if current_role in ['admin','authority','ngo','teacher'] %}<a class="btn btn-sm btn-secondary" href="{{ url_for('access_multilingual') }}#add">Add resource</a>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <h3>Subsidised Access <span class="system-tag s4">{{ eligible|length }} schools</span></h3>
+    <p class="muted">Schools eligible for subsidised learning resources, linked to System 3 equity priority. Usage is tracked in aggregate — no individual student data is exposed.</p>
+    {% if current_role in ['admin','authority','ngo'] %}
+    <div class="action-row"><a class="btn btn-sm" href="{{ url_for('access_subsidised') }}">Manage eligibility</a></div>
+    {% else %}
+    <div class="table-wrap">
+      <table><thead><tr><th>School</th><th>Reason</th></tr></thead><tbody>
+      {% for s in eligible[:5] %}<tr><td>{{ s.name }}</td><td><small class="muted">{{ s.reason }}</small></td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h3>Teacher Development <span class="system-tag s4">{{ tdev|length }}</span></h3>
+    <p class="muted">Training resources, teaching materials, digital guidance, and learning recovery strategies for educators.</p>
+    <div class="action-row"><a class="btn btn-sm" href="{{ url_for('access_teacher_dev') }}">Browse library</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ m.title }} — Multilingual Resource{% endblock %}
+{% block page_title %}{{ m.title }}{% endblock %}
+{% block page_subtitle %}{{ m.language }} · {{ m.subject }} · {{ m.material_type }} · Grade {{ m.grade_level or '—' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3>Resource content</h3>
+    <div>
+      <span class="badge badge-info">{{ m.language }}</span>
+      {% if m.is_subsidised %}<span class="badge badge-lower">Free for subsidised schools</span>{% endif %}
+    </div>
+  </div>
+  {% if m.tags %}<p class="muted">Tags: {{ m.tags }}</p>{% endif %}
+  <div class="material-content">{{ m.content }}</div>
+  <p class="muted" style="margin-top:0.8rem">Uploaded by {{ m.uploaded_by or '—' }} on {{ m.created_at }}</p>
+  <div class="action-row">
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('access_multilingual') }}">Back to resources</a>
+  </div>
+</div>
+{% endblock %}

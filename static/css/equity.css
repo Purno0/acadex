@@ -1,0 +1,345 @@
+/* ============================================================
+   ACADEX platform expansion — equity, demand, accessibility.
+   Extends the existing white-and-orange design system.
+   No new brand colours; reuses --peach/--coral/--green/--amber/--red.
+   ============================================================ */
+
+/* --- Stat cards (extend .stat) --- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.stat.alert-stat { border-top-color: var(--red); }
+.stat.warn-stat { border-top-color: var(--amber); }
+.stat.ok-stat { border-top-color: var(--green); }
+.stat.info-stat { border-top-color: var(--blue); }
+
+/* --- Priority category badges --- */
+.badge-critical { background: var(--red-soft); color: #a32d1c; }
+.badge-high { background: #ffd4b8; color: #a63d12; }
+.badge-moderate { background: var(--amber-soft); color: #8a5f08; }
+.badge-lower { background: var(--green-soft); color: #14685c; }
+
+.badge-proposed { background: var(--blue-soft); color: #2a5670; }
+.badge-approved { background: var(--green-soft); color: #14685c; }
+.badge-rejected { background: var(--red-soft); color: #a32d1c; }
+.badge-released, .badge-disbursed { background: var(--green-soft); color: #14685c; }
+.badge-partial, .badge-pending { background: var(--amber-soft); color: #8a5f08; }
+.badge-in-progress { background: #ffd4b8; color: #a63d12; }
+
+/* --- Section heading with system tag --- */
+.system-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, var(--peach-soft), #fff);
+  color: var(--peach-dark);
+  border: 1px solid #f0c8a8;
+  margin-bottom: 0.5rem;
+}
+.system-tag.s3 { background: linear-gradient(135deg, #ffd9c0, #fff); color: #a63d12; border-color: #f0a890; }
+.system-tag.s2 { background: linear-gradient(135deg, var(--blue-soft), #fff); color: #2a5670; border-color: #9ec5d8; }
+.system-tag.s1 { background: linear-gradient(135deg, var(--green-soft), #fff); color: #14685c; border-color: #8fd4c6; }
+.system-tag.s4 { background: linear-gradient(135deg, var(--amber-soft), #fff); color: #8a5f08; border-color: #efc86a; }
+
+.sample-banner {
+  background: linear-gradient(90deg, #fff0cc, #fff8e8);
+  border: 1px solid #efc86a;
+  border-left: 4px solid var(--amber);
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  color: #8a5f08;
+  margin-bottom: 1rem;
+}
+.incomplete-banner {
+  background: linear-gradient(90deg, #ffe2da, #fff8f4);
+  border: 1px solid #f0a890;
+  border-left: 4px solid var(--red);
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  color: #a32d1c;
+  margin-bottom: 1rem;
+}
+
+/* --- Bar chart (CSS-only) --- */
+.bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 56px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+.bar-row .bar-label { color: var(--muted); font-weight: 600; }
+.bar-track {
+  height: 14px;
+  background: #f3e0d2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--peach), var(--coral));
+  transition: width 0.4s ease;
+}
+.bar-fill.green { background: linear-gradient(90deg, #4fc3a7, var(--green)); }
+.bar-fill.amber { background: linear-gradient(90deg, #f4c869, var(--amber)); }
+.bar-fill.red { background: linear-gradient(90deg, #ef7a6a, var(--red)); }
+.bar-fill.blue { background: linear-gradient(90deg, #6fa3c4, var(--blue)); }
+.bar-value { font-weight: 700; color: var(--ink); text-align: right; }
+
+/* --- Donut chart (SVG-based, drawn in template) --- */
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.donut-legend .leg-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.donut-legend .leg-dot {
+  width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+}
+
+/* --- Priority score gauge --- */
+.score-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+.score-gauge .score-num {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.score-gauge .score-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* --- Factor breakdown bars --- */
+.factor-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.factor-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed #ecd6c4;
+}
+.factor-item:last-child { border-bottom: none; }
+.factor-item .f-label { color: var(--text); }
+.factor-item .f-contr { font-weight: 700; color: var(--peach-dark); }
+
+/* --- Filter bar --- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: #fff8f1;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.filter-bar .form-row { min-width: 150px; flex: 1; }
+.filter-bar .form-row label { font-size: 0.75rem; }
+.filter-bar .form-row select, .filter-bar .form-row input {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.88rem;
+}
+.filter-bar .btn { height: fit-content; }
+
+/* --- Regional map --- */
+.region-map {
+  position: relative;
+  background: linear-gradient(160deg, #fff8f1, #fff);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  overflow: hidden;
+}
+.region-map svg { display: block; max-width: 100%; height: auto; }
+.map-school-dot {
+  cursor: pointer;
+  transition: r 0.15s ease;
+}
+.map-school-dot:hover { filter: brightness(1.15); }
+.map-legend {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+}
+.map-legend .leg-item { display: flex; align-items: center; gap: 0.4rem; }
+.map-legend .leg-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+}
+
+/* --- Comparison table highlights --- */
+.cmp-table td.worst {
+  background: #ffe2da !important;
+  font-weight: 700;
+  color: #a32d1c;
+}
+.cmp-table td.best {
+  background: var(--green-soft) !important;
+  font-weight: 700;
+  color: #14685c;
+}
+
+/* --- Inline mini progress --- */
+.mini-progress {
+  height: 6px;
+  background: #f0e0d2;
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 80px;
+}
+.mini-progress > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--peach), var(--green));
+}
+
+/* --- Two-column profile layout --- */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 800px) {
+  .profile-grid { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 110px 1fr 50px; font-size: 0.8rem; }
+}
+
+/* --- School directory cards --- */
+.school-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+.school-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.1rem;
+  border-top: 3px solid var(--peach);
+  transition: transform 0.12s ease;
+}
+.school-card:hover { transform: translateY(-2px); }
+.school-card.critical { border-top-color: var(--red); }
+.school-card.high { border-top-color: var(--coral); }
+.school-card.moderate { border-top-color: var(--amber); }
+.school-card.lower { border-top-color: var(--green); }
+.school-card h4 { margin: 0 0 0.3rem; font-size: 1rem; color: var(--ink); }
+.school-card .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem; }
+
+/* --- Action buttons row --- */
+.action-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+/* --- Line chart (SVG) --- */
+.line-chart svg { display: block; max-width: 100%; height: auto; }
+.line-chart .grid-line { stroke: #ecd6c4; stroke-width: 1; }
+.line-chart .axis-label { font-size: 10px; fill: var(--muted); }
+.line-chart .data-line { fill: none; stroke: var(--peach); stroke-width: 2.5; }
+.line-chart .proj-line { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.line-chart .data-dot { fill: var(--peach); }
+.line-chart .proj-dot { fill: var(--blue); }
+
+/* --- Tabs (for school profile etc.) --- */
+.tab-bar {
+  display: flex;
+  gap: 0.3rem;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+.tab-bar button {
+  background: none;
+  border: none;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  white-space: nowrap;
+}
+.tab-bar button.active {
+  color: var(--peach-dark);
+  border-bottom-color: var(--peach);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* --- Resource tiles (school profile) --- */
+.resource-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.8rem;
+  background: #fff8f1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.resource-tile .rt-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.resource-tile .rt-value { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.resource-tile.ok { background: var(--green-soft); border-color: #8fd4c6; }
+.resource-tile.warn { background: var(--amber-soft); border-color: #efc86a; }
+.resource-tile.bad { background: var(--red-soft); border-color: #f0a890; }
+.resource-tile.unknown { background: #f3ebe3; border-color: var(--border); color: var(--muted); }
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+/* --- Audit log --- */
+.audit-list { font-size: 0.85rem; }
+.audit-list li { padding: 0.5rem 0; border-bottom: 1px dashed #ecd6c4; }
+
+/* --- Help text --- */
+.help-text { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }

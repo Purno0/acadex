@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Teacher Development — ACADEX{% endblock %}
+{% block page_title %}Teacher Development Library{% endblock %}
+{% block page_subtitle %}Training, teaching materials, digital guidance, and learning recovery strategies for educators.{% endblock %}
+
+{% block content %}
+<form class="filter-bar" method="get">
+  <div class="form-row">
+    <label for="category">Category</label>
+    <select id="category" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  <a class="btn btn-sm btn-secondary" href="{{ url_for('access_teacher_dev') }}">Reset</a>
+</form>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Resources ({{ rows|length }})</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Title</th><th>Category</th><th>Duration</th><th>Language</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a href="{{ url_for('access_teacher_dev_detail', tid=r.id) }}">{{ r.title }}</a></td>
+          <td><span class="badge badge-info">{{ r.category }}</span></td>
+          <td>{{ r.duration_minutes or '—' }} min</td>
+          <td>{{ r.language }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">No resources in this category.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if current_role in ['admin','authority'] %}
+  <div class="card">
+    <h3>Add teacher development resource</h3>
+    <form method="post" action="{{ url_for('access_teacher_dev_create') }}" class="form-grid">
+      <div class="form-row"><label>Title</label><input name="title" required /></div>
+      <div class="grid grid-2">
+        <div class="form-row"><label>Category</label>
+          <select name="category"><option>Training</option><option>Teaching material</option><option>Digital guidance</option><option>Recovery strategy</option><option>Resource library</option></select>
+        </div>
+        <div class="form-row"><label>Duration (minutes)</label><input type="number" name="duration_minutes" /></div>
+      </div>
+      <div class="form-row"><label>Language</label><input name="language" value="Bangla" /></div>
+      <div class="form-row"><label>Description</label><textarea name="description" required></textarea></div>
+      <div class="form-row"><label>Content (optional)</label><textarea name="content"></textarea></div>
+      <button class="btn" type="submit">Add resource</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

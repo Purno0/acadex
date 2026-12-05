@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }} — Teacher Development{% endblock %}
+{% block page_title %}{{ r.title }}{% endblock %}
+{% block page_subtitle %}{{ r.category }} · {{ r.duration_minutes or '—' }} min · {{ r.language }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h3>Description</h3>
+  <p>{{ r.description }}</p>
+  {% if r.content %}
+  <h3 style="margin-top:1rem">Full content</h3>
+  <div class="material-content">{{ r.content }}</div>
+  {% endif %}
+  <p class="muted" style="margin-top:0.8rem">Added by {{ r.created_by or '—' }} on {{ r.created_at }}</p>
+  <div class="action-row">
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('access_teacher_dev') }}">Back to library</a>
+  </div>
+</div>
+{% endblock %}
